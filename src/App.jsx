@@ -1,702 +1,203 @@
-// import React, { Suspense, useState, useEffect } from 'react'
-// import { Canvas , useFrame } from '@react-three/fiber'
-// import { OrbitControls, Environment, Html, Sparkles, useProgress } from '@react-three/drei'
-// import * as THREE from 'three'
-// import { Model } from './Setup'
-// import './App.css'
-
-// // ==========================================
-// // 1. DATA MODELS
-// // ==========================================
-// const PROJECTS = [
-//   {
-//     id: 'v4l2-zerocopy',
-//     title: 'Zero-Copy V4L2 Video Capture Pipeline',
-//     category: 'Linux Kernel & SoC',
-//     tech: ['C', 'C++', 'Embedded Linux', 'V4L2', 'Custom IOCTL', 'DMA Zero-Copy', 'Multithreading'],
-//     description: 'Designed a zero-copy video capture path interfacing with the V4L2 subsystem using memory-mapped and DMA buffer sharing to eliminate redundant copies between capture and encode stages.',
-//     metrics: 'Eliminated CPU frame-copy overhead across long-duration capture runs.'
-//   },
-//   {
-//     id: 'rt-multimedia',
-//     title: 'Real-Time Multimedia Streaming Server',
-//     category: 'Network & Compression',
-//     tech: ['C++', 'Live555', 'RTP/UDP', 'RTSP', 'TurboJPEG', 'Opus', 'Sockets', 'GDB'],
-//     description: 'End-to-end low-latency audio-video streaming server on a custom SoC platform delivering compressed TurboJPEG video and Opus audio over RTP/UDP to RTSP clients.',
-//     metrics: 'Full session management, packetization, and A/V sync optimization.'
-//   },
-//   {
-//     id: 'qt-qml-client',
-//     title: 'Qt/QML Real-Time Streaming Client & RJNViewer',
-//     category: 'Cross-Platform UI & Media',
-//     tech: ['C++', 'Qt 6', 'QML', 'Signals & Slots', 'RTP/UDP', 'ALSA', 'Embedded Linux'],
-//     description: 'Cross-platform client application with a multithreaded C++ backend and Qt/QML frontend to receive, decode, and render live streams with synchronized ALSA audio playback.',
-//     metrics: 'Threaded rendering & responsive real-time stream control.'
-//   },
-//   {
-//     id: 'savevault',
-//     title: 'SaveVault Security System',
-//     category: 'Desktop Security',
-//     tech: ['C++', 'Qt 6', 'QML', 'CMake', 'SQLite'],
-//     description: 'Desktop security vault application featuring user authentication, OTP verification, and local encrypted data management.',
-//     metrics: 'Zero-dependency local SQLite storage with hardware-accelerated QML UI.'
-//   },
-//   {
-//     id: 'compassly',
-//     title: 'Compassly AI Trip Planner',
-//     category: 'Full-Stack Web & AI',
-//     tech: ['React', 'Spring Boot', 'MongoDB', 'Gemini API', 'JavaScript'],
-//     description: 'Full-stack smart travel itinerary generator built during PG-DAC featuring dynamic route planning and generative AI recommendations.',
-//     metrics: 'RESTful microservice architecture with responsive web frontend.'
-//   }
-// ]
-
-// const SKILL_TREES = {
-//   systems: {
-//     name: 'CORE SYSTEMS // C++ & EMBEDDED LINUX',
-//     color: '#ff3366',
-//     loadoutBonus: '+40% Low-Level Execution Speed & Memory Safety',
-//     nodes: [
-//       { id: 'cpp', name: 'C / C++', rank: '5/5 ★', desc: 'HackerRank 5-Star Gold rating. Heavy production use in embedded SoC apps, STL, and real-time pipelines.' },
-//       { id: 'linux', name: 'Embedded Linux & SoC', rank: '5/5', desc: 'User-space application development, custom SoC bring-up, and hardware-software validation.' },
-//       { id: 'mt', name: 'Multithreading & IPC', rank: '5/5', desc: 'Thread synchronization, lock-free queues, and inter-process communication for real-time A/V pipelines.' },
-//       { id: 'mem', name: 'Memory Management', rank: '5/5', desc: 'Custom buffer lifecycles, zero-copy architectures, pointer safety, and leak elimination.' },
-//       { id: 'dsa', name: 'DSA & OOPS', rank: '4/5', desc: 'Object-oriented system architecture, design patterns, and algorithmic problem solving.' }
-//     ]
-//   },
-//   multimedia: {
-//     name: 'STREAMING // MEDIA & NETWORK PROTOCOLS',
-//     color: '#00ccff',
-//     loadoutBonus: '+35% Network Throughput & Sub-Frame Latency',
-//     nodes: [
-//       { id: 'v4l2', name: 'V4L2 & Custom IOCTLs', rank: '5/5', desc: 'Direct camera driver interaction, memory-mapped buffers, and DMA zero-copy capture pipelines.' },
-//       { id: 'rtp', name: 'Live555 / RTP / UDP / RTSP', rank: '5/5', desc: 'Custom packetization, session management, and ultra-low-latency network transport.' },
-//       { id: 'codecs', name: 'TurboJPEG & Opus', rank: '5/5', desc: 'Real-time video frame compression and low-bitrate synchronized audio encoding.' },
-//       { id: 'alsa', name: 'ALSA Audio Subsystem', rank: '4/5', desc: 'Linux hardware audio capture and playback integration with A/V sync.' },
-//       { id: 'sockets', name: 'Socket Programming', rank: '4/5', desc: 'Raw UDP/TCP network sockets, endpoint discovery, and stream routing.' }
-//     ]
-//   },
-//   interface: {
-//     name: 'INTERFACE // UI, FULL-STACK & DB',
-//     color: '#00ffcc',
-//     loadoutBonus: '+30% Cross-Platform UI Responsiveness',
-//     nodes: [
-//       { id: 'qt', name: 'Qt 6 & QML', rank: '5/5', desc: 'Hardware-accelerated UI interfaces coupled with high-performance C++ backends.' },
-//       { id: 'signals', name: 'Signals, Slots & Qt Widgets', rank: '5/5', desc: 'Event-driven cross-thread communication between media decoders and UI layers.' },
-//       { id: 'java', name: 'Java & Spring Boot', rank: '4/5 ★', desc: 'HackerRank 4-Star rating. Full-stack enterprise backend services and REST APIs.' },
-//       { id: 'sql', name: 'SQL (MySQL / Oracle)', rank: '4/5 ★', desc: 'HackerRank 4-Star rating. Relational schema design and optimized queries.' },
-//       { id: 'web', name: 'React, JS & Three.js', rank: '4/5', desc: 'Interactive 3D web interfaces, HTML5/CSS3, and modern frontend state management.' }
-//     ]
-//   },
-//   tooling: {
-//     name: 'TACTICAL TOOLS // DEBUGGING & BUILD',
-//     color: '#ffcc00',
-//     loadoutBonus: '+50% Root-Cause Detection & Profiling Precision',
-//     nodes: [
-//       { id: 'gdb', name: 'GDB & Valgrind', rank: '5/5', desc: 'Crash dump analysis, memory leak detection, and race condition debugging.' },
-//       { id: 'wireshark', name: 'Wireshark & strace', rank: '5/5', desc: 'Deep RTP/UDP packet inspection, network jitter analysis, and Linux syscall tracing.' },
-//       { id: 'cmake', name: 'CMake, Make & GCC', rank: '5/5', desc: 'Cross-compilation toolchains and automated build systems for Linux & Windows.' },
-//       { id: 'ffmpeg', name: 'FFmpeg & VLC', rank: '4/5', desc: 'Stream validation, container inspection, and media pipeline benchmarking.' },
-//       { id: 'git', name: 'Git, GitHub & GitLab', rank: '5/5', desc: 'Version control, code reviews, unit/integration testing, and Agile workflows.' }
-//     ]
-//   }
-// }
-
-// // ==========================================
-// // 2. BOOT SEQUENCE COMPONENT
-// // ==========================================
-// function BootSequence() {
-//   const { progress } = useProgress()
-//   const [isVisible, setIsVisible] = useState(true)
-//   const [forcedWait, setForcedWait] = useState(true)
-
-//   // Force the cinematic terminal to stay for at least 2 seconds
-//   useEffect(() => {
-//     const timer = setTimeout(() => setForcedWait(false), 2000)
-//     return () => clearTimeout(timer)
-//   }, [])
-
-//   // Fade out only when BOTH the model is loaded AND the forced wait is over
-//   useEffect(() => {
-//     if (progress === 100 && !forcedWait) {
-//       const fadeTimer = setTimeout(() => setIsVisible(false), 800)
-//       return () => clearTimeout(fadeTimer)
-//     }
-//   }, [progress, forcedWait])
-
-//   if (!isVisible) return null
-
-//   return (
-//     <div style={{
-//       position: 'absolute', top: 0, left: 0, width: '100vw', height: '100vh',
-//       backgroundColor: '#0b0c10', zIndex: 99999, display: 'flex', 
-//       flexDirection: 'column', justifyContent: 'center', alignItems: 'center',
-//       color: '#00ffcc', fontFamily: 'monospace',
-//       opacity: (progress === 100 && !forcedWait) ? 0 : 1, 
-//       transition: 'opacity 0.8s ease-out', pointerEvents: 'none'
-//     }}>
-//       <div style={{ width: '100%', maxWidth: '500px', padding: '2rem' }}>
-//         <h2 style={{ color: '#ff3366', margin: '0 0 20px 0', letterSpacing: '2px', fontSize: '1.4rem' }}>
-//           [ NIHAL_OS : v2.4 ]
-//         </h2>
-//         <p style={{ margin: '8px 0', fontSize: '0.9rem' }}>&gt; SYSTEM_BOOT_SEQUENCE_INITIATED...</p>
-//         <p style={{ margin: '8px 0', fontSize: '0.9rem' }}>&gt; LOADING V4L2 DRIVERS... [ OK ]</p>
-//         <p style={{ margin: '8px 0', fontSize: '0.9rem' }}>&gt; ESTABLISHING SECURE UPLINK... [ OK ]</p>
-//         <p style={{ margin: '8px 0', color: '#ffcc00', fontSize: '0.9rem' }}>
-//           &gt; MOUNTING 3D ENGINE... {Math.round(progress)}%
-//         </p>
-        
-//         {/* Loading Bar */}
-//         <div style={{ width: '100%', height: '18px', border: '2px solid #00ffcc', marginTop: '25px', padding: '2px', boxSizing: 'border-box' }}>
-//           <div style={{ width: `${progress}%`, height: '100%', backgroundColor: '#00ffcc', transition: 'width 0.2s ease' }} />
-//         </div>
-        
-//         {/* Success Message */}
-//         {progress === 100 && !forcedWait && (
-//           <p style={{ margin: '25px 0', color: '#00ffcc', fontWeight: 'bold', textShadow: '0 0 10px #00ffcc' }}>
-//             &gt; ACCESS GRANTED. ENTERING THE GRID...
-//           </p>
-//         )}
-//       </div>
-//     </div>
-//   )
-// }
-
-// // ==========================================
-// // CINEMATIC CAMERA CONTROLLER
-// // ==========================================
-// function CameraController({ activeModal }) {
-//   useFrame((state, delta) => {
-//     // Default position (sitting at the desk)
-//     const targetPos = new THREE.Vector3(-0.4, 1.4, 4.2)
-
-//     if (activeModal === 'projects') {
-//       // Fly left, zoom in on the Monitor
-//       targetPos.set(-1.2, 1.5, 2.0)
-//     } else if (activeModal === 'skills') {
-//       // Fly right, zoom in on the glowing PC Tower
-//       targetPos.set(1.2, 1.3, 2.2)
-//     } else if (activeModal === 'dossier') {
-//       // Fly up, look down at the Keyboard/Mouse
-//       targetPos.set(-0.2, 2.2, 1.5)
-//     }
-
-//     // Smoothly glide the camera to the target position
-//     state.camera.position.lerp(targetPos, delta * 3.5)
-//   })
-//   return null
-// }
-
-// // ==========================================
-// // 3. MAIN APP COMPONENT
-// // ==========================================
-// export default function App() {
-//   const [activeModal, setActiveModal] = useState(null)
-//   const [activeBranch, setActiveBranch] = useState('systems')
-//   const [selectedSkill, setSelectedSkill] = useState(SKILL_TREES.systems.nodes[0])
-
-//   const [githubStats, setGithubStats] = useState({ repos: 0, followers: 0, status: 'FETCHING_DATA...' })
-// // NEW: Fetch live data from GitHub API on load
-//   useEffect(() => {
-//     fetch('https://api.github.com/users/NihalBambale11')
-//       .then(res => res.json())
-//       .then(data => {
-//         setGithubStats({ 
-//           repos: data.public_repos, 
-//           followers: data.followers, 
-//           status: 'CONNECTION_STABLE' 
-//         })
-//       })
-//       .catch(() => setGithubStats({ ...githubStats, status: 'UPLINK_FAILED' }))
-//   }, [])
-
-//   // NEW: Secret Konami Code Easter Egg (Matrix Mode)
-//   useEffect(() => {
-//     const secretCode = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'b', 'a']
-//     let keyHistory = []
-
-//     const handleKeyDown = (e) => {
-//       keyHistory.push(e.key)
-//       keyHistory = keyHistory.slice(-8) // keep only the last 8 keys pressed
-
-//       // If the last 8 keys match the Konami Code
-//       if (JSON.stringify(keyHistory) === JSON.stringify(secretCode)) {
-//         // Apply a CSS global filter to shift colors to Matrix Green
-//         document.body.style.filter = 'hue-rotate(90deg) saturate(1.5)'
-//         alert('[ SYSTEM OVERRIDE ] MATRIX MODE ENGAGED. WELCOME, ADMIN.')
-//       }
-//     }
-
-//     window.addEventListener('keydown', handleKeyDown)
-//     return () => window.removeEventListener('keydown', handleKeyDown)
-//   }, [])
-
-//   const currentTree = SKILL_TREES[activeBranch]
-
-//   // Audio players (the .catch prevents browser auto-play block errors)
-//   const playHover = () => new Audio('/hover.mp3').play().catch(() => {})
-//   const playClick = () => new Audio('/click.mp3').play().catch(() => {})
-
-//   const handleBranchSwitch = (branchKey) => {
-//     setActiveBranch(branchKey)
-//     setSelectedSkill(SKILL_TREES[branchKey].nodes[0])
-//   }
-
-//   return (
-//     <div style={{ position: 'relative', width: '100vw', height: '100vh', fontFamily: 'monospace' }}>
-      
-//       {/* BOOT OVERLAY RENDERED HERE */}
-//       <BootSequence />
-
-//       <div className="scanlines"></div>
-
-//       {/* TOP-LEFT COMPACT PLAYER HUD */}
-//       <div className="hud-left" style={{
-//         position: 'absolute', top: '20px', left: '20px', zIndex: 10,
-//         maxWidth: '360px', padding: '1.2rem 1.4rem',
-//         background: 'rgba(11, 12, 16, 0.82)', backdropFilter: 'blur(8px)',
-//         borderLeft: '3px solid #00ffcc', borderTop: '1px solid rgba(0, 255, 204, 0.25)',
-//         borderRight: '1px solid rgba(0, 255, 204, 0.25)', borderBottom: '1px solid rgba(0, 255, 204, 0.25)',
-//         borderRadius: '6px', color: 'white', pointerEvents: 'none'
-//       }}>
-//         <div style={{ display: 'inline-block', background: 'rgba(0, 255, 204, 0.15)', border: '1px solid #00ffcc', color: '#00ffcc', padding: '2px 8px', fontSize: '0.68rem', marginBottom: '8px' }}>
-//           SWE 1 @ MIRAFRA • M.TECH @ IIT PATNA
-//         </div>
-//         <h1 style={{ margin: 0, color: '#00ffcc', fontSize: '1.9rem', letterSpacing: '1px', textShadow: '0 0 12px rgba(0, 255, 204, 0.35)' }}>
-//           NIHAL BAMBALE
-//         </h1>
-//         <h2 style={{ margin: '4px 0 8px 0', fontSize: '0.88rem', color: '#e0e0e0', fontWeight: 'normal' }}>
-//           Software Engineer | Multimedia &amp; Embedded Systems
-//         </h2>
-//         <p className="bio-text" style={{ margin: 0, lineHeight: '1.45', fontSize: '0.78rem', color: '#aaa' }}>
-//           Engineering real-time A/V streaming pipelines, V4L2 zero-copy memory architectures, and Qt/QML applications on custom SoC &amp; Linux platforms.
-//         </p>
-//       </div>
-
-//       {/* RIGHT/BOTTOM SYSTEM TERMINAL & QUICK LINKS */}
-//       <div className="hud-right" style={{
-//         position: 'absolute', top: '20px', right: '20px', zIndex: 10,
-//         width: '260px', padding: '1rem',
-//         background: 'rgba(11, 12, 16, 0.82)', backdropFilter: 'blur(8px)',
-//         borderRight: '3px solid #ffcc00', borderTop: '1px solid rgba(255, 204, 0, 0.25)',
-//         borderLeft: '1px solid rgba(255, 204, 0, 0.25)', borderBottom: '1px solid rgba(255, 204, 0, 0.25)',
-//         borderRadius: '6px', color: 'white', pointerEvents: 'auto'
-//       }}>
-//         <div style={{ fontSize: '0.7rem', color: '#ffcc00', marginBottom: '12px', letterSpacing: '1px' }}>
-//           [ SYSTEM UPLINK : ONLINE ]
-//         </div>
-
-//         {/* MOBILE NAVIGATION MENU (Hidden on large screens) */}
-//     <div className="mobile-nav-menu">
-//           <button className="mobile-nav-btn" 
-//                   onMouseEnter={playHover} 
-//                   onClick={() => { playClick(); setActiveModal('projects') }} 
-//                   style={{ border: '1px solid #00ffcc', color: '#00ffcc' }}>
-//             [ VIEW PROJECTS ]
-//           </button>
-//           <button className="mobile-nav-btn" 
-//                   onMouseEnter={playHover} 
-//                   onClick={() => { playClick(); setActiveModal('skills') }} 
-//                   style={{ border: '1px solid #ff3366', color: '#ff3366' }}>
-//             [ SKILL TREE ]
-//           </button>
-//           <button className="mobile-nav-btn" 
-//                   onMouseEnter={playHover} 
-//                   onClick={() => { playClick(); setActiveModal('dossier') }} 
-//                   style={{ border: '1px solid #ffcc00', color: '#ffcc00' }}>
-//             [ QUEST LOG ]
-//           </button>
-//         </div>
-        
-//         <div className="quick-links-group" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-//           <a href="https://github.com/NihalBambale11" target="_blank" rel="noreferrer" className="quick-link" style={{ color: '#fff' }}>
-//             &gt; GITHUB_ARCHIVE
-//           </a>
-//           <a href="https://linkedin.com/in/YOUR_LINKEDIN" target="_blank" rel="noreferrer" className="quick-link" style={{ color: '#00ccff' }}>
-//             &gt; LINKEDIN_NETWORK
-//           </a>
-//           <a href="/Nihal_Bambale.pdf" download="Nihal_Bambale_Resume.pdf" className="quick-link" style={{ color: '#ff3366' }}>
-//             &gt; DOWNLOAD_RESUME.exe
-//           </a>
-//         </div>
-
-// <div className="boot-text" style={{ marginTop: '15px', borderTop: '1px solid rgba(255, 255, 255, 0.1)', paddingTop: '10px', fontSize: '0.65rem', color: '#555', lineHeight: '1.6' }}>
-//           &gt; GITHUB_API_UPLINK: <span style={{ color: githubStats.status === 'CONNECTION_STABLE' ? '#00ffcc' : '#ffcc00' }}>[{githubStats.status}]</span><br/>
-//           &gt; PUBLIC_ARCHIVES: <span style={{ color: '#fff' }}>{githubStats.repos} REPOSITORIES</span><br/>
-//           &gt; NETWORK_NODES: <span style={{ color: '#fff' }}>{githubStats.followers} CONNECTIONS</span><br/>
-//           &gt; AWAITING_COMMAND...
-//         </div>
-//       </div>
-
-//       {/* MODALS */}
-//       {activeModal === 'projects' && (
-//         <div className="modal-container" style={modalContainerStyle('#00ffcc')}>
-//           <div style={modalHeaderStyle}>
-//             <div>
-//               <h2 style={{ margin: 0, color: '#00ffcc', letterSpacing: '2px', fontSize: '1.4rem' }}>// DEPLOYED SYSTEMS &amp; PROJECTS</h2>
-//               <span style={{ fontSize: '0.8rem', color: '#888' }}>PRODUCTION EMBEDDED PIPELINES &amp; FULL-STACK BUILDS</span>
-//             </div>
-//             <button onClick={() => setActiveModal(null)} style={closeButtonStyle}>[ ESC / CLOSE ]</button>
-//           </div>
-
-//           <div className="projects-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.2rem', marginTop: '1.5rem' }}>
-//             {PROJECTS.map((proj) => (
-//               <div key={proj.id} className="project-card" style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(0, 255, 204, 0.25)', borderRadius: '6px', padding: '1.2rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-//                 <div>
-//                   <span style={{ color: '#00ffcc', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '1px' }}>{proj.category}</span>
-//                   <h3 style={{ margin: '0.4rem 0 0.6rem 0', color: '#fff', fontSize: '1.1rem' }}>{proj.title}</h3>
-//                   <p style={{ fontSize: '0.82rem', color: '#bbb', lineHeight: '1.5' }}>{proj.description}</p>
-//                   <p style={{ fontSize: '0.75rem', color: '#00ffcc', background: 'rgba(0, 255, 204, 0.06)', padding: '6px', borderRadius: '4px' }}>
-//                     ⚡ {proj.metrics}
-//                   </p>
-//                 </div>
-//                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginTop: '0.8rem' }}>
-//                   {proj.tech.map((t, idx) => (
-//                     <span key={idx} style={{ background: 'rgba(0, 255, 204, 0.1)', border: '1px solid rgba(0, 255, 204, 0.3)', color: '#00ffcc', fontSize: '0.68rem', padding: '2px 6px', borderRadius: '3px' }}>
-//                       {t}
-//                     </span>
-//                   ))}
-//                 </div>
-//               </div>
-//             ))}
-//           </div>
-//         </div>
-//       )}
-
-//       {activeModal === 'skills' && (
-//         <div className="modal-container" style={modalContainerStyle(currentTree.color)}>
-//           <div style={modalHeaderStyle}>
-//             <div>
-//               <h2 style={{ margin: 0, color: currentTree.color, letterSpacing: '2px', fontSize: '1.4rem' }}>
-//                 // SKILL TREE &amp; TECH LOADOUT
-//               </h2>
-//               <span style={{ fontSize: '0.8rem', color: '#aaa' }}>
-//                 HACKERRANK STATS: C++ (5★ GOLD) | JAVA (4★) | SQL (4★)
-//               </span>
-//             </div>
-//             <button onClick={() => setActiveModal(null)} style={closeButtonStyle}>[ ESC / CLOSE ]</button>
-//           </div>
-
-//           <div style={{ display: 'flex', gap: '10px', marginTop: '1.2rem', flexWrap: 'wrap' }}>
-//             {Object.entries(SKILL_TREES).map(([key, branch]) => (
-//               <button
-//                 key={key}
-//                 onClick={() => handleBranchSwitch(key)}
-//                 style={{
-//                   flex: 1, minWidth: '170px', padding: '10px',
-//                   background: activeBranch === key ? `${branch.color}22` : 'rgba(255,255,255,0.03)',
-//                   border: `1px solid ${activeBranch === key ? branch.color : '#333'}`,
-//                   color: activeBranch === key ? branch.color : '#888',
-//                   borderRadius: '6px', cursor: 'pointer', fontFamily: 'monospace',
-//                   fontWeight: 'bold', fontSize: '0.78rem', textAlign: 'left'
-//                 }}
-//               >
-//                 ◆ {branch.name.split('//')[0]}
-//                 <div style={{ fontSize: '0.68rem', color: '#ccc', marginTop: '3px', fontWeight: 'normal' }}>
-//                   {branch.name.split('//')[1]}
-//                 </div>
-//               </button>
-//             ))}
-//           </div>
-
-//           <div className="skills-grid" style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: '1.5rem', marginTop: '1.5rem', alignItems: 'center' }}>
-//             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-//               {currentTree.nodes.map((node, i) => {
-//                 const isSelected = selectedSkill.id === node.id
-//                 return (
-//                   <div
-//                     key={node.id}
-//                     className="skill-node"
-//                     onClick={() => setSelectedSkill(node)}
-//                     style={{
-//                       display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-//                       padding: '12px 16px', cursor: 'pointer', borderRadius: '6px',
-//                       background: isSelected ? `${currentTree.color}25` : 'rgba(255,255,255,0.03)',
-//                       border: `1px solid ${isSelected ? currentTree.color : 'rgba(255,255,255,0.12)'}`,
-//                       boxShadow: isSelected ? `0 0 15px ${currentTree.color}40` : 'none'
-//                     }}
-//                   >
-//                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-//                       <span style={{ width: '28px', height: '28px', borderRadius: '50%', border: `2px solid ${currentTree.color}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', color: currentTree.color, fontWeight: 'bold' }}>
-//                         0{i + 1}
-//                       </span>
-//                       <span style={{ color: '#fff', fontSize: '0.95rem', fontWeight: 'bold' }}>{node.name}</span>
-//                     </div>
-//                     <span style={{ color: currentTree.color, fontSize: '0.8rem', border: `1px solid ${currentTree.color}`, padding: '2px 8px', borderRadius: '4px' }}>LVL {node.rank}</span>
-//                   </div>
-//                 )
-//               })}
-//             </div>
-
-//             <div style={{ background: 'rgba(0, 0, 0, 0.5)', border: `1px solid ${currentTree.color}`, borderRadius: '8px', padding: '1.5rem', boxShadow: `inset 0 0 25px ${currentTree.color}20` }}>
-//               <div style={{ fontSize: '0.72rem', color: currentTree.color, letterSpacing: '1px', textTransform: 'uppercase' }}>[ SKILL INSPECTOR ]</div>
-//               <h3 style={{ margin: '0.5rem 0', fontSize: '1.4rem', color: '#fff' }}>{selectedSkill.name}</h3>
-//               <div style={{ fontSize: '0.8rem', color: currentTree.color, marginBottom: '1rem' }}>Mastery Rank: {selectedSkill.rank}</div>
-//               <p style={{ fontSize: '0.88rem', color: '#ccc', lineHeight: '1.6', borderTop: '1px solid #333', paddingTop: '1rem' }}>{selectedSkill.desc}</p>
-//               <div style={{ marginTop: '1.2rem', padding: '10px', background: `${currentTree.color}15`, borderLeft: `3px solid ${currentTree.color}`, fontSize: '0.78rem', color: '#ddd' }}>
-//                 <strong>PASSIVE LOADOUT BONUS:</strong><br />{currentTree.loadoutBonus}
-//               </div>
-//             </div>
-//           </div>
-//         </div>
-//       )}
-
-//       {activeModal === 'dossier' && (
-//         <div className="modal-container" style={modalContainerStyle('#ffcc00')}>
-//           <div style={modalHeaderStyle}>
-//             <div>
-//               <h2 style={{ margin: 0, color: '#ffcc00', letterSpacing: '2px', fontSize: '1.4rem' }}>// QUEST LOG &amp; COMMS TERMINAL</h2>
-//               <span style={{ fontSize: '0.8rem', color: '#888' }}>CAREER TIMELINE, EDUCATION &amp; VISITOR TRANSMISSION</span>
-//             </div>
-//             <button onClick={() => setActiveModal(null)} style={closeButtonStyle}>[ ESC / CLOSE ]</button>
-//           </div>
-
-//           <div className="dossier-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '2rem', marginTop: '1.5rem' }}>
-            
-//             <div>
-//               <h3 style={{ color: '#ffcc00', borderBottom: '1px solid #333', paddingBottom: '6px' }}>◆ ACTIVE QUEST (EXPERIENCE)</h3>
-//               <h4 style={{ margin: '0.5rem 0 0.2rem 0', color: '#fff' }}>Software Engineer 1 | Mirafra Technologies</h4>
-//               <span style={{ fontSize: '0.75rem', color: '#00ffcc' }}>September 2024 – Present | Hyderabad, India</span>
-//               <ul style={{ fontSize: '0.82rem', color: '#bbb', lineHeight: '1.6', paddingLeft: '1.2rem', marginTop: '0.6rem' }}>
-//                 <li>Engineered real-time multimedia streaming apps using Live555, RTP/UDP, TurboJPEG &amp; Opus.</li>
-//                 <li>Implemented V4L2 zero-copy capture pipelines via custom IOCTLs to minimize latency.</li>
-//                 <li>Built cross-platform C++ &amp; Qt/QML streaming clients with ALSA audio integration.</li>
-//               </ul>
-
-//               <h3 style={{ color: '#ffcc00', borderBottom: '1px solid #333', paddingBottom: '6px', marginTop: '1.5rem' }}>◆ ACADEMIA</h3>
-//               <div style={{ marginBottom: '0.8rem' }}>
-//                 <strong style={{ color: '#fff', fontSize: '0.88rem' }}>M.Tech in AI &amp; Data Science</strong>
-//                 <div style={{ fontSize: '0.75rem', color: '#00ffcc' }}>IIT Patna | 2026 – Present</div>
-//               </div>
-//               <div style={{ marginBottom: '0.8rem' }}>
-//                 <strong style={{ color: '#fff', fontSize: '0.88rem' }}>PG-DAC (Advanced Computing)</strong>
-//                 <div style={{ fontSize: '0.75rem', color: '#aaa' }}>CDAC Pune | 2024</div>
-//               </div>
-//             </div>
-
-//             <div style={{ background: 'rgba(0, 0, 0, 0.4)', border: '1px solid rgba(255, 204, 0, 0.3)', borderRadius: '8px', padding: '1.4rem' }}>
-//               <h3 style={{ color: '#ffcc00', margin: '0 0 0.4rem 0', fontSize: '1.1rem' }}>◆ TRANSMIT COMMS TO NIHAL</h3>
-//               <p style={{ fontSize: '0.78rem', color: '#aaa', marginBottom: '1.2rem' }}>
-//                 Drop your details and message. This will instantly notify my inbox so I know you visited!
-//               </p>
-
-//               <form action="https://formspree.io/f/YOUR_ENDPOINT_HERE" method="POST">
-//                 <div style={{ marginBottom: '0.9rem' }}>
-//                   <label style={{ display: 'block', fontSize: '0.75rem', color: '#ffcc00', marginBottom: '4px' }}>YOUR NAME / CALLSIGN</label>
-//                   <input type="text" name="name" required placeholder="e.g. Alex (Recruiter)" style={inputStyle} />
-//                 </div>
-
-//                 <div style={{ marginBottom: '0.9rem' }}>
-//                   <label style={{ display: 'block', fontSize: '0.75rem', color: '#ffcc00', marginBottom: '4px' }}>EMAIL ADDRESS</label>
-//                   <input type="email" name="email" required placeholder="alex@company.com" style={inputStyle} />
-//                 </div>
-
-//                 <div style={{ marginBottom: '1.1rem' }}>
-//                   <label style={{ display: 'block', fontSize: '0.75rem', color: '#ffcc00', marginBottom: '4px' }}>TRANSMISSION MESSAGE</label>
-//                   <textarea name="message" rows="3" required placeholder="Let's talk about an embedded C++ or Web3D role..." style={{ ...inputStyle, resize: 'vertical' }}></textarea>
-//                 </div>
-
-//                 <button type="submit" style={{ width: '100%', background: 'rgba(255, 204, 0, 0.15)', border: '1px solid #ffcc00', color: '#ffcc00', padding: '10px', borderRadius: '4px', fontFamily: 'monospace', fontWeight: 'bold', cursor: 'pointer', fontSize: '0.85rem' }}>
-//                   [ TRANSMIT MESSAGE ➔ ]
-//                 </button>
-//               </form>
-
-//               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem', borderTop: '1px solid #333', paddingTop: '1rem' }}>
-//                 <div style={{ fontSize: '0.75rem', color: '#888' }}>
-//                   Direct: <a href="mailto:nihalbambale2000@gmail.com" style={{ color: '#00ffcc', textDecoration: 'none' }}>nihalbambale2000@gmail.com</a>
-//                 </div>
-                
-//                 <a 
-//                   href="/Nihal_Bambale.pdf" 
-//                   download="Nihal_Bambale_Resume.pdf"
-//                   style={{ display: 'inline-block', background: 'transparent', border: '1px solid #00ffcc', color: '#00ffcc', padding: '6px 12px', borderRadius: '4px', fontSize: '0.75rem', textDecoration: 'none', fontWeight: 'bold' }}
-//                 >
-//                   [ DOWNLOAD RESUME PDF ]
-//                 </a>
-//               </div>
-//             </div>
-//           </div>
-//         </div>
-//       )}
-
-//       {/* 3D CANVAS BACKGROUND */}
-//       <Canvas camera={{ position: [-0.4, 1.4, 4.2], fov: 58 }}>
-//         <Environment preset="city" />
-//         <ambientLight intensity={0.5} />
-//         <directionalLight position={[10, 10, 5]} intensity={1.5} />
-        
-//         <Sparkles count={350} scale={12} size={1.2} speed={0.4} opacity={0.25} color="#00ffcc" />
-//         <Sparkles count={80} scale={10} size={2} speed={0.2} opacity={0.15} color="#ff3366" />
-        
-//         <group position={[0.55, -1, 0]} rotation={[0, -0.4, 0]}>
-//           <Suspense fallback={null}>
-//             <CameraController activeModal={activeModal} />
-//             <Model scale={0.9} />
-
-//             {!activeModal && (
-//               <>
-// <Html position={[-1.4, 2.3, 0.1]} center distanceFactor={5}>
-//                   <div className="tag-3d desktop-3d-tag" 
-//                        onPointerEnter={playHover} 
-//                        onClick={() => { playClick(); setActiveModal('projects') }} 
-//                        style={tag3DStyle('#00ffcc')}>
-//                     [ VIEW PROJECTS ]
-//                   </div>
-//                 </Html>
-
-//                 <Html position={[0.45, 2.3, -0.1]} center distanceFactor={5}>
-//                   <div className="tag-3d desktop-3d-tag" 
-//                        onPointerEnter={playHover} 
-//                        onClick={() => { playClick(); setActiveModal('skills') }} 
-//                        style={tag3DStyle('#ff3366')}>
-//                     [ SKILL TREE ]
-//                   </div>
-//                 </Html>
-
-//                 <Html position={[-0.6, 1.15, 0.7]} center distanceFactor={5}>
-//                   <div className="tag-3d desktop-3d-tag" 
-//                        onPointerEnter={playHover} 
-//                        onClick={() => { playClick(); setActiveModal('dossier') }} 
-//                        style={tag3DStyle('#ffcc00')}>
-//                     [ QUEST LOG &amp; CONTACT ]
-//                   </div>
-//                 </Html>
-//               </>
-//             )}
-//           </Suspense>
-//         </group>
-
-//         <OrbitControls 
-//           enableZoom={!activeModal} 
-//           enablePan={!activeModal} 
-//           enableRotate={!activeModal} 
-//         />
-//       </Canvas>
-//     </div>
-//   )
-// }
-
-// // ==========================================
-// // 4. REUSABLE STYLES
-// // ==========================================
-// const tag3DStyle = (color) => ({
-//   background: 'rgba(11, 12, 16, 0.92)',
-//   border: `1px solid ${color}`,
-//   color: color,
-//   padding: '6px 14px',
-//   borderRadius: '4px',
-//   fontFamily: 'monospace',
-//   fontSize: '0.8rem',
-//   fontWeight: 'bold',
-//   cursor: 'pointer',
-//   userSelect: 'none',
-//   whiteSpace: 'nowrap',
-//   boxShadow: `0 0 14px ${color}55`
-// })
-
-// const inputStyle = {
-//   width: '100%',
-//   padding: '8px 10px',
-//   background: 'rgba(255, 255, 255, 0.05)',
-//   border: '1px solid rgba(255, 204, 0, 0.4)',
-//   borderRadius: '4px',
-//   color: '#fff',
-//   fontFamily: 'monospace',
-//   fontSize: '0.82rem',
-//   outline: 'none',
-//   boxSizing: 'border-box'
-// }
-
-// const modalContainerStyle = (borderColor) => ({
-//   position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-//   width: '88%', maxWidth: '940px', maxHeight: '80vh',
-//   background: 'rgba(11, 12, 16, 0.96)', backdropFilter: 'blur(12px)',
-//   border: `1px solid ${borderColor}`, borderRadius: '10px', zIndex: 50,
-//   color: '#e0e0e0', padding: '2rem', overflowY: 'auto', boxShadow: `0 0 40px ${borderColor}33`
-// })
-
-// const modalHeaderStyle = {
-//   display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-//   borderBottom: '1px solid rgba(255, 255, 255, 0.15)', paddingBottom: '1rem'
-// }
-
-// const closeButtonStyle = {
-//   background: 'transparent', color: '#ff3366', border: '1px solid #ff3366',
-//   borderRadius: '4px', padding: '5px 12px', fontSize: '0.85rem',
-//   fontFamily: 'monospace', cursor: 'pointer'
-// }
-
-
-
-import React, { Suspense, useState, useEffect } from 'react'
+import React, { Component, useState, useEffect, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { OrbitControls, Environment, Html, Sparkles, useProgress } from '@react-three/drei'
+import { Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
-import { Model } from './Setup'
 import './App.css'
 
 // ==========================================
-// 1. DATA MODELS (Powers BOTH 2D and 3D modes)
+// 0. REACT ERROR BOUNDARIES (App & WebGL)
 // ==========================================
+class AppErrorBoundary extends Component {
+  constructor(props) {
+    super(props)
+    this.state = { hasError: false }
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="system-fallback-screen">
+          <div className="system-fallback-card">
+            <div style={{ color: '#ff2a4b', fontSize: '0.8rem', marginBottom: '0.6rem' }}>
+              [ RUNTIME_FAULT // RECOVERY MODE ]
+            </div>
+            <h1 style={{ margin: '0 0 0.8rem 0', fontSize: '1.5rem' }}>Interface Interrupted</h1>
+            <p style={{ color: '#98a2b3', fontSize: '0.85rem', lineHeight: 1.6, marginBottom: '1.4rem' }}>
+              A rendering error occurred in this browser session. Reload to restore the portfolio HUD.
+            </p>
+            <button className="btn-hud btn-primary" onClick={() => window.location.reload()}>
+              REBOOT INTERFACE ↻
+            </button>
+          </div>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
+
+class WebGLBoundary extends Component {
+  constructor(props) {
+    super(props)
+    this.state = { failed: false }
+  }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    if (this.state.failed) return this.props.fallback || null
+    return this.props.children
+  }
+}
+
+// ==========================================
+// 1. DATA MODELS
+// ==========================================
+const FORMSPREE_ENDPOINT = 'https://formspree.io/f/YOUR_ENDPOINT_HERE'
+const GITHUB_CACHE_KEY = 'nihal_gh_stats_v1'
+const GITHUB_CACHE_TTL_MS = 30 * 60 * 1000 // 30 minutes
+
+const PIPELINE_LAYERS = [
+  {
+    id: 'L1',
+    short: 'V4L2 Capture',
+    tag: 'LAYER 01 // HARDWARE INTERFACE',
+    title: 'V4L2 Camera Subsystem & Custom IOCTLs',
+    desc: 'Direct user-space orchestration of the Linux Video4Linux2 subsystem on custom SoC hardware. Configures sensor pixel formats, exposure controls, and hardware registers via custom IOCTL bindings for deterministic frame pacing.',
+    specs: [
+      { k: 'SUBSYSTEM', v: 'Linux V4L2 / /dev/video*' },
+      { k: 'LANGUAGE', v: 'C / C++ (User-Space)' },
+      { k: 'TARGET', v: 'Custom Embedded SoC' },
+      { k: 'CONTROL', v: 'Custom IOCTL Interface' }
+    ]
+  },
+  {
+    id: 'L2',
+    short: 'DMA Zero-Copy',
+    tag: 'LAYER 02 // MEMORY ARCHITECTURE',
+    title: 'MMAP & DMA-BUF Zero-Copy Buffer Ring',
+    desc: 'Eliminates redundant CPU memcpy operations between sensor capture and encoding stages. Shares physical memory handles across pipeline threads using aligned ring buffers to maintain stable throughput under continuous load.',
+    specs: [
+      { k: 'TRANSFER', v: 'Zero-Copy DMA / MMAP' },
+      { k: 'CONCURRENCY', v: 'Lock-Free Producer/Consumer' },
+      { k: 'CPU IMPACT', v: 'Minimized Copy Overhead' },
+      { k: 'DIAGNOSTICS', v: 'Valgrind / GDB Verified' }
+    ]
+  },
+  {
+    id: 'L3',
+    short: 'TurboJPEG & Opus',
+    tag: 'LAYER 03 // MEDIA COMPRESSION',
+    title: 'Real-Time SIMD Video & Low-Bitrate Audio Encoding',
+    desc: 'Encodes raw YUV/RGB frames through SIMD-accelerated libjpeg-turbo alongside simultaneous Opus audio compression from ALSA capture streams, balancing bandwidth constraints against sub-frame latency.',
+    specs: [
+      { k: 'VIDEO CODEC', v: 'TurboJPEG (MJPEG)' },
+      { k: 'AUDIO CODEC', v: 'Opus (Two-Way Ready)' },
+      { k: 'AUDIO HW', v: 'ALSA Capture / Playback' },
+      { k: 'RESOLUTION', v: 'Dynamic VGA / QVGA Switch' }
+    ]
+  },
+  {
+    id: 'L4',
+    short: 'Live555 RTP/UDP',
+    tag: 'LAYER 04 // NETWORK TRANSPORT',
+    title: 'Low-Latency RTSP & Custom RTP/UDP Packetization',
+    desc: 'Streams packetized video and audio payloads over raw UDP sockets and Live555 RTSP sessions. Handles session signaling, MTU-aware fragmentation, jitter mitigation, and NAT traversal for real-time delivery.',
+    specs: [
+      { k: 'PROTOCOLS', v: 'RTSP / RTP / Raw UDP' },
+      { k: 'ENGINE', v: 'Live555 + Custom C++ Server' },
+      { k: 'INSPECTION', v: 'Wireshark / tcpdump Tuned' },
+      { k: 'DEPLOYMENT', v: 'Dockerized Signaling' }
+    ]
+  },
+  {
+    id: 'L5',
+    short: 'Qt 6/QML + ALSA',
+    tag: 'LAYER 05 // CLIENT RENDERING',
+    title: 'Cross-Platform Qt/QML Viewer & Synchronized Playback',
+    desc: 'Multithreaded C++ backend paired with a hardware-accelerated Qt 6/QML interface (RJNViewer). Decodes incoming streams off the UI thread and drives synchronized video rendering and ALSA/mobile audio output.',
+    specs: [
+      { k: 'UI STACK', v: 'Qt 6 / QML + C++ Backend' },
+      { k: 'IPC', v: 'Queued Signals & Slots' },
+      { k: 'PERSISTENCE', v: 'SQLite Local State' },
+      { k: 'PLATFORMS', v: 'Linux Desktop & Android' }
+    ]
+  }
+]
+
 const PROJECTS = [
   {
     id: 'v4l2-zerocopy',
+    code: '#SYS-01',
+    filter: 'Embedded & SoC',
     title: 'Zero-Copy V4L2 Video Capture Pipeline',
     category: 'Linux Kernel & SoC',
     tech: ['C', 'C++', 'Embedded Linux', 'V4L2', 'Custom IOCTL', 'DMA Zero-Copy', 'Multithreading'],
     description: 'Designed a zero-copy video capture path interfacing with the V4L2 subsystem using memory-mapped and DMA buffer sharing to eliminate redundant copies between capture and encode stages.',
-    metrics: 'Eliminated CPU frame-copy overhead across long-duration capture runs.'
+    metrics: 'Eliminated CPU frame-copy overhead across long-duration SoC capture runs.'
   },
   {
     id: 'rt-multimedia',
+    code: '#SYS-02',
+    filter: 'Streaming',
     title: 'Real-Time Multimedia Streaming Server',
     category: 'Network & Compression',
-    tech: ['C++', 'Live555', 'RTP/UDP', 'RTSP', 'TurboJPEG', 'Opus', 'Sockets', 'GDB'],
-    description: 'End-to-end low-latency audio-video streaming server on a custom SoC platform delivering compressed TurboJPEG video and Opus audio over RTP/UDP to RTSP clients.',
-    metrics: 'Full session management, packetization, and A/V sync optimization.'
+    tech: ['C++', 'Live555', 'RTP/UDP', 'RTSP', 'TurboJPEG', 'Opus', 'Sockets', 'Docker'],
+    description: 'End-to-end low-latency audio-video streaming server on a custom SoC platform delivering compressed TurboJPEG video and two-way Opus audio over RTP/UDP to RTSP and custom clients.',
+    metrics: 'Full session management, dynamic resolution switching, and A/V sync optimization.'
   },
   {
     id: 'qt-qml-client',
+    code: '#SYS-03',
+    filter: 'Qt & Desktop',
     title: 'Qt/QML Real-Time Streaming Client & RJNViewer',
     category: 'Cross-Platform UI & Media',
-    tech: ['C++', 'Qt 6', 'QML', 'Signals & Slots', 'RTP/UDP', 'ALSA', 'Embedded Linux'],
-    description: 'Cross-platform client application with a multithreaded C++ backend and Qt/QML frontend to receive, decode, and render live streams with synchronized ALSA audio playback.',
-    metrics: 'Threaded rendering & responsive real-time stream control.'
+    tech: ['C++', 'Qt 6', 'QML', 'Signals & Slots', 'RTP/UDP', 'ALSA', 'SQLite'],
+    description: 'Cross-platform client application with a multithreaded C++ backend and Qt/QML frontend to receive, decode, and render live streams with synchronized audio playback and device sharing.',
+    metrics: 'Threaded non-blocking rendering & responsive real-time stream control.'
   },
   {
     id: 'savevault',
-    title: 'SaveVault Security System',
-    category: 'Desktop Security',
+    code: '#SYS-04',
+    filter: 'Qt & Desktop',
+    title: 'SaveVault Game & Security Manager',
+    category: 'Desktop Systems',
     tech: ['C++', 'Qt 6', 'QML', 'CMake', 'SQLite'],
-    description: 'Desktop security vault application featuring user authentication, OTP verification, and local encrypted data management.',
+    description: 'Native desktop vault and save-backup application engineered with C++ and Qt 6/QML featuring structured local SQLite persistence, authentication workflows, and fast backup automation.',
     metrics: 'Zero-dependency local SQLite storage with hardware-accelerated QML UI.'
   },
   {
     id: 'compassly',
+    code: '#SYS-05',
+    filter: 'Web & AI',
     title: 'Compassly AI Trip Planner',
     category: 'Full-Stack Web & AI',
-    tech: ['React', 'Spring Boot', 'MongoDB', 'Gemini API', 'JavaScript'],
-    description: 'Full-stack smart travel itinerary generator built during PG-DAC featuring dynamic route planning and generative AI recommendations.',
-    metrics: 'RESTful microservice architecture with responsive web frontend.'
+    tech: ['Java', 'Spring Boot', 'MongoDB', 'React', 'Tailwind CSS', 'Gemini API'],
+    description: 'Full-stack smart travel itinerary generator built during PG-DAC at CDAC featuring RESTful Java microservices, dynamic route planning, and generative AI recommendations.',
+    metrics: 'End-to-end Spring Boot + React architecture with live Gemini API integration.'
   }
 ]
+
+const FILTER_CATEGORIES = ['All', 'Embedded & SoC', 'Streaming', 'Qt & Desktop', 'Web & AI']
 
 const SKILL_TREES = {
   systems: {
     name: 'CORE SYSTEMS // C++ & EMBEDDED LINUX',
-    color: '#ff3366',
+    color: '#ff2a4b',
     loadoutBonus: '+40% Low-Level Execution Speed & Memory Safety',
     nodes: [
       { id: 'cpp', name: 'C / C++', rank: '5/5 ★', desc: 'HackerRank 5-Star Gold rating. Heavy production use in embedded SoC apps, STL, and real-time pipelines.' },
-      { id: 'linux', name: 'Embedded Linux & SoC', rank: '5/5', desc: 'User-space application development, custom SoC bring-up, and hardware-software validation.' },
+      { id: 'linux', name: 'Embedded Linux & SoC', rank: '5/5', desc: 'Application-layer embedded development, custom SoC bring-up, and hardware-software validation.' },
       { id: 'mt', name: 'Multithreading & IPC', rank: '5/5', desc: 'Thread synchronization, lock-free queues, and inter-process communication for real-time A/V pipelines.' },
-      { id: 'mem', name: 'Memory Management', rank: '5/5', desc: 'Custom buffer lifecycles, zero-copy architectures, pointer safety, and leak elimination.' },
+      { id: 'mem', name: 'Memory Management', rank: '5/5', desc: 'Custom buffer lifecycles, zero-copy DMA architectures, alignment safety, and leak elimination.' },
       { id: 'dsa', name: 'DSA & OOPS', rank: '4/5', desc: 'Object-oriented system architecture, design patterns, and algorithmic problem solving.' }
     ]
   },
   multimedia: {
     name: 'STREAMING // MEDIA & NETWORK PROTOCOLS',
-    color: '#00ccff',
+    color: '#00f0ff',
     loadoutBonus: '+35% Network Throughput & Sub-Frame Latency',
     nodes: [
       { id: 'v4l2', name: 'V4L2 & Custom IOCTLs', rank: '5/5', desc: 'Direct camera driver interaction, memory-mapped buffers, and DMA zero-copy capture pipelines.' },
@@ -708,14 +209,14 @@ const SKILL_TREES = {
   },
   interface: {
     name: 'INTERFACE // UI, FULL-STACK & DB',
-    color: '#00ffcc',
+    color: '#00ff9d',
     loadoutBonus: '+30% Cross-Platform UI Responsiveness',
     nodes: [
       { id: 'qt', name: 'Qt 6 & QML', rank: '5/5', desc: 'Hardware-accelerated UI interfaces coupled with high-performance C++ backends.' },
       { id: 'signals', name: 'Signals, Slots & Qt Widgets', rank: '5/5', desc: 'Event-driven cross-thread communication between media decoders and UI layers.' },
       { id: 'java', name: 'Java & Spring Boot', rank: '4/5 ★', desc: 'HackerRank 4-Star rating. Full-stack enterprise backend services and REST APIs.' },
-      { id: 'sql', name: 'SQL (MySQL / Oracle)', rank: '4/5 ★', desc: 'HackerRank 4-Star rating. Relational schema design and optimized queries.' },
-      { id: 'web', name: 'React, JS & Three.js', rank: '4/5', desc: 'Interactive 3D web interfaces, HTML5/CSS3, and modern frontend state management.' }
+      { id: 'sql', name: 'SQL (MySQL / SQLite / Oracle)', rank: '4/5 ★', desc: 'HackerRank 4-Star rating. Relational schema design and optimized queries.' },
+      { id: 'web', name: 'React, JS & Three.js', rank: '4/5', desc: 'Interactive 3D web interfaces, WebGL shaders/meshes, and modern frontend state management.' }
     ]
   },
   tooling: {
@@ -723,491 +224,978 @@ const SKILL_TREES = {
     color: '#ffcc00',
     loadoutBonus: '+50% Root-Cause Detection & Profiling Precision',
     nodes: [
-      { id: 'gdb', name: 'GDB & Valgrind', rank: '5/5', desc: 'Crash dump analysis, memory leak detection, and race condition debugging.' },
-      { id: 'wireshark', name: 'Wireshark & strace', rank: '5/5', desc: 'Deep RTP/UDP packet inspection, network jitter analysis, and Linux syscall tracing.' },
+      { id: 'gdb', name: 'GDB & Valgrind', rank: '5/5', desc: 'Crash dump analysis, ARM64 alignment debugging, memory leak detection, and race condition tracing.' },
+      { id: 'wireshark', name: 'Wireshark, tcpdump & strace', rank: '5/5', desc: 'Deep RTP/UDP packet inspection, network jitter analysis, and Linux syscall tracing.' },
       { id: 'cmake', name: 'CMake, Make & GCC', rank: '5/5', desc: 'Cross-compilation toolchains and automated build systems for Linux & Windows.' },
-      { id: 'ffmpeg', name: 'FFmpeg & VLC', rank: '4/5', desc: 'Stream validation, container inspection, and media pipeline benchmarking.' },
+      { id: 'ffmpeg', name: 'FFmpeg, GStreamer & Docker', rank: '4/5', desc: 'Stream validation, containerized services, and media pipeline benchmarking.' },
       { id: 'git', name: 'Git, GitHub & GitLab', rank: '5/5', desc: 'Version control, code reviews, unit/integration testing, and Agile workflows.' }
     ]
   }
 }
 
 // ==========================================
-// 2. CLASSIC 2D PORTFOLIO MODE
+// 2. PROCEDURAL THREE.JS COMPONENTS
 // ==========================================
-function ClassicPortfolio({ onToggle }) {
+function WireframeTerrain({ mouseRef }) {
+  const meshRef = useRef()
+  const basePosRef = useRef(null)
+
+  useFrame((state) => {
+    if (!meshRef.current) return
+    const geo = meshRef.current.geometry
+    const pos = geo.attributes.position
+
+    if (!basePosRef.current) {
+      basePosRef.current = new Float32Array(pos.array)
+    }
+
+    const t = state.clock.getElapsedTime() * 0.65
+    for (let i = 0; i < pos.count; i++) {
+      const x = basePosRef.current[i * 3]
+      const y = basePosRef.current[i * 3 + 1]
+      const z = Math.sin(x * 0.42 + t) * 0.32 + Math.cos(y * 0.42 + t * 0.8) * 0.32
+      pos.setZ(i, z)
+    }
+    pos.needsUpdate = true
+
+    const targetRotX = -Math.PI / 2.55 + mouseRef.current.y * 0.06
+    const targetRotZ = mouseRef.current.x * 0.08
+    meshRef.current.rotation.x = THREE.MathUtils.lerp(meshRef.current.rotation.x, targetRotX, 0.04)
+    meshRef.current.rotation.z = THREE.MathUtils.lerp(meshRef.current.rotation.z, targetRotZ, 0.04)
+  })
+
   return (
-    <div style={{ width: '100vw', height: '100vh', overflowY: 'auto', backgroundColor: '#0b0c10', color: '#e0e0e0', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-      <div style={{ maxWidth: '900px', margin: '0 auto', padding: '2rem' }}>
-        
-        {/* Nav */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #222', paddingBottom: '1.5rem', marginBottom: '3rem' }}>
-          <h1 style={{ margin: 0, fontSize: '1.4rem', color: '#fff', letterSpacing: '1px', fontFamily: 'monospace' }}>NIHAL BAMBALE</h1>
-          <button onClick={onToggle} style={{ background: '#00ffcc', color: '#000', border: 'none', padding: '10px 18px', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.85rem', transition: 'all 0.2s', boxShadow: '0 0 15px rgba(0,255,204,0.3)' }}>
-            ✦ Launch 3D Workstation
-          </button>
-        </div>
+    <mesh ref={meshRef} position={[0, -2.3, -3.5]} rotation={[-Math.PI / 2.55, 0, 0]}>
+      <planeGeometry args={[28, 18, 42, 26]} />
+      <meshBasicMaterial color="#ff2a4b" wireframe transparent opacity={0.14} />
+    </mesh>
+  )
+}
 
-        {/* Hero */}
-        <div style={{ marginBottom: '5rem' }}>
-          <div style={{ color: '#00ffcc', fontSize: '0.85rem', fontWeight: 'bold', marginBottom: '1rem', letterSpacing: '1px' }}>
-            SOFTWARE ENGINEER | EMBEDDED SYSTEMS
-          </div>
-          <h2 style={{ fontSize: '2.8rem', margin: '0 0 1.2rem 0', color: '#fff', lineHeight: '1.2' }}>
-            Building high-performance pipelines and <br/>cross-platform applications.
-          </h2>
-          <p style={{ fontSize: '1.1rem', color: '#aaa', maxWidth: '700px', lineHeight: '1.6', marginBottom: '2.5rem' }}>
-            Engineering real-time A/V streaming pipelines, V4L2 zero-copy memory architectures, and Qt/QML applications on custom SoC & Linux platforms at Mirafra Technologies. Pursuing M.Tech in AI & Data Science at IIT Patna.
-          </p>
-          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-            <a href="/Nihal_Bambale.pdf" download="Nihal_Bambale_Resume.pdf" style={{ textDecoration: 'none', background: '#222', color: '#fff', padding: '12px 24px', borderRadius: '6px', fontSize: '0.9rem', fontWeight: '500', border: '1px solid #444' }}>Download Resume</a>
-            <a href="https://github.com/NihalBambale11" target="_blank" rel="noreferrer" style={{ textDecoration: 'none', border: '1px solid #333', color: '#fff', padding: '12px 24px', borderRadius: '6px', fontSize: '0.9rem', fontWeight: '500' }}>GitHub Archive</a>
-          </div>
-        </div>
+function HolographicCore() {
+  const outerRef = useRef()
+  const innerRef = useRef()
+  const ringRef = useRef()
 
-        {/* Projects */}
-        <h3 style={{ fontSize: '1.5rem', color: '#fff', borderBottom: '1px solid #222', paddingBottom: '0.5rem', marginBottom: '2rem' }}>Featured Engineering Projects</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem', marginBottom: '5rem' }}>
-          {PROJECTS.map(p => (
-            <div key={p.id} style={{ background: '#111', border: '1px solid #222', borderRadius: '8px', padding: '1.8rem', display: 'flex', flexDirection: 'column' }}>
-              <div style={{ color: '#00ffcc', fontSize: '0.75rem', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '0.8rem' }}>{p.category}</div>
-              <h4 style={{ margin: '0 0 1rem 0', color: '#fff', fontSize: '1.2rem' }}>{p.title}</h4>
-              <p style={{ fontSize: '0.95rem', color: '#aaa', lineHeight: '1.6', marginBottom: '1.2rem', flex: 1 }}>{p.description}</p>
-              <p style={{ fontSize: '0.85rem', color: '#ddd', marginBottom: '1.5rem', padding: '10px', background: '#1a1a1a', borderRadius: '4px', borderLeft: '3px solid #00ffcc' }}>{p.metrics}</p>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                {p.tech.map(t => <span key={t} style={{ background: '#222', color: '#aaa', fontSize: '0.75rem', padding: '6px 10px', borderRadius: '4px' }}>{t}</span>)}
-              </div>
-            </div>
-          ))}
-        </div>
+  useFrame((_, delta) => {
+    if (outerRef.current) {
+      outerRef.current.rotation.y += delta * 0.38
+      outerRef.current.rotation.x += delta * 0.14
+    }
+    if (innerRef.current) {
+      innerRef.current.rotation.y -= delta * 0.65
+      innerRef.current.rotation.z += delta * 0.25
+    }
+    if (ringRef.current) {
+      ringRef.current.rotation.z += delta * 0.45
+      ringRef.current.rotation.x = Math.PI / 3
+    }
+  })
 
-        {/* Skills */}
-        <h3 style={{ fontSize: '1.5rem', color: '#fff', borderBottom: '1px solid #222', paddingBottom: '0.5rem', marginBottom: '2rem' }}>Technical Arsenal</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '3rem', marginBottom: '5rem' }}>
-          {Object.values(SKILL_TREES).map(tree => (
-            <div key={tree.name}>
-              <h4 style={{ color: tree.color, margin: '0 0 1.2rem 0', fontSize: '1rem', fontFamily: 'monospace' }}>{tree.name.split('//')[0]}</h4>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                {tree.nodes.map(node => (
-                  <div key={node.id} style={{ borderBottom: '1px solid #222', paddingBottom: '1rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-                      <strong style={{ color: '#eee', fontSize: '0.95rem' }}>{node.name}</strong>
-                      <span style={{ color: tree.color, fontSize: '0.8rem', background: `${tree.color}15`, padding: '2px 8px', borderRadius: '10px' }}>{node.rank}</span>
-                    </div>
-                    <div style={{ fontSize: '0.85rem', color: '#888', lineHeight: '1.5' }}>{node.desc}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+  return (
+    <group>
+      <mesh ref={outerRef}>
+        <icosahedronGeometry args={[1.35, 1]} />
+        <meshBasicMaterial color="#ff2a4b" wireframe transparent opacity={0.58} />
+      </mesh>
+      <mesh ref={innerRef}>
+        <octahedronGeometry args={[0.72, 0]} />
+        <meshBasicMaterial color="#00f0ff" wireframe transparent opacity={0.9} />
+      </mesh>
+      <mesh ref={ringRef}>
+        <torusGeometry args={[1.75, 0.018, 8, 48]} />
+        <meshBasicMaterial color="#00f0ff" transparent opacity={0.45} />
+      </mesh>
+    </group>
+  )
+}
 
-        {/* Footer */}
-        <div style={{ textAlign: 'center', borderTop: '1px solid #222', paddingTop: '4rem', paddingBottom: '4rem' }}>
-          <h3 style={{ margin: '0 0 1rem 0', color: '#fff', fontSize: '1.8rem' }}>Let's Connect</h3>
-          <p style={{ color: '#aaa', marginBottom: '2rem', fontSize: '1.1rem' }}>Currently open for discussions regarding embedded systems and full-stack roles.</p>
-          <a href="mailto:nihalbambale2000@gmail.com" style={{ textDecoration: 'none', background: '#fff', color: '#000', padding: '12px 28px', borderRadius: '6px', fontWeight: 'bold', fontSize: '1rem', transition: 'opacity 0.2s' }}>
-            Email nihalbambale2000@gmail.com
-          </a>
+// ==========================================
+// 3. CUSTOM 404 & FAST BOOT OVERLAY
+// ==========================================
+function NotFoundScreen({ onReturnHome }) {
+  return (
+    <div className="system-fallback-screen">
+      <div className="system-fallback-card">
+        <div style={{ color: '#ff2a4b', fontSize: '0.8rem', letterSpacing: '1.5px', marginBottom: '0.6rem' }}>
+          [ ERROR 404 // SECTOR NOT FOUND ]
         </div>
-
+        <h1 style={{ margin: '0 0 0.75rem 0', fontSize: '1.8rem' }}>Route Unavailable</h1>
+        <p style={{ color: '#98a2b3', fontSize: '0.88rem', lineHeight: 1.6, marginBottom: '1.5rem' }}>
+          The requested path <code style={{ color: '#00f0ff' }}>{window.location.pathname}</code> does not exist on NIHAL_OS.
+        </p>
+        <button className="btn-hud btn-primary" onClick={onReturnHome}>
+          RETURN TO MAIN HUD →
+        </button>
       </div>
     </div>
   )
 }
 
-// ==========================================
-// 3. 3D BOOT SEQUENCE & CAMERA
-// ==========================================
-function BootSequence() {
-  const { progress } = useProgress()
-  const [isVisible, setIsVisible] = useState(true)
-  const [forcedWait, setForcedWait] = useState(true)
+function TacticalBoot() {
+  const [phase, setPhase] = useState('visible')
 
   useEffect(() => {
-    const timer = setTimeout(() => setForcedWait(false), 2000)
-    return () => clearTimeout(timer)
+    const t1 = setTimeout(() => setPhase('fading'), 950)
+    const t2 = setTimeout(() => setPhase('done'), 1500)
+    return () => {
+      clearTimeout(t1)
+      clearTimeout(t2)
+    }
   }, [])
 
-  useEffect(() => {
-    if (progress === 100 && !forcedWait) {
-      const fadeTimer = setTimeout(() => setIsVisible(false), 800)
-      return () => clearTimeout(fadeTimer)
-    }
-  }, [progress, forcedWait])
-
-  if (!isVisible) return null
+  if (phase === 'done') return null
 
   return (
-    <div style={{
-      position: 'absolute', top: 0, left: 0, width: '100vw', height: '100vh',
-      backgroundColor: '#0b0c10', zIndex: 99999, display: 'flex', 
-      flexDirection: 'column', justifyContent: 'center', alignItems: 'center',
-      color: '#00ffcc', fontFamily: 'monospace',
-      opacity: (progress === 100 && !forcedWait) ? 0 : 1, 
-      transition: 'opacity 0.8s ease-out', pointerEvents: 'none'
-    }}>
-      <div style={{ width: '100%', maxWidth: '500px', padding: '2rem' }}>
-        <h2 style={{ color: '#ff3366', margin: '0 0 20px 0', letterSpacing: '2px', fontSize: '1.4rem' }}>
-          [ NIHAL_OS : v2.4 ]
-        </h2>
-        <p style={{ margin: '8px 0', fontSize: '0.9rem' }}>&gt; SYSTEM_BOOT_SEQUENCE_INITIATED...</p>
-        <p style={{ margin: '8px 0', fontSize: '0.9rem' }}>&gt; LOADING V4L2 DRIVERS... [ OK ]</p>
-        <p style={{ margin: '8px 0', fontSize: '0.9rem' }}>&gt; ESTABLISHING SECURE UPLINK... [ OK ]</p>
-        <p style={{ margin: '8px 0', color: '#ffcc00', fontSize: '0.9rem' }}>
-          &gt; MOUNTING 3D ENGINE... {Math.round(progress)}%
-        </p>
-        <div style={{ width: '100%', height: '18px', border: '2px solid #00ffcc', marginTop: '25px', padding: '2px', boxSizing: 'border-box' }}>
-          <div style={{ width: `${progress}%`, height: '100%', backgroundColor: '#00ffcc', transition: 'width 0.2s ease' }} />
+    <div
+      className="boot-overlay"
+      style={{
+        opacity: phase === 'fading' ? 0 : 1,
+        pointerEvents: phase === 'fading' ? 'none' : 'auto'
+      }}
+    >
+      <div style={{ width: '90%', maxWidth: '460px' }}>
+        <div style={{ color: '#ff2a4b', fontWeight: 700, letterSpacing: '2px', marginBottom: '12px' }}>
+          [ NIHAL_OS // TACTICAL HUD v3.1 ]
+        </div>
+        <div style={{ fontSize: '0.82rem', color: '#98a2b3', lineHeight: 1.8 }}>
+          <div>&gt; INIT V4L2 ZERO-COPY PIPELINE... <span style={{ color: '#00f0ff' }}>[ OK ]</span></div>
+          <div>&gt; VERIFYING CSP &amp; SECURITY HEADERS... <span style={{ color: '#00f0ff' }}>[ OK ]</span></div>
+          <div>&gt; MOUNTING PROCEDURAL WEBGL ENGINE... <span style={{ color: '#00f0ff' }}>[ OK ]</span></div>
         </div>
       </div>
     </div>
   )
 }
 
-function CameraController({ activeModal }) {
-  useFrame((state, delta) => {
-    const targetPos = new THREE.Vector3(-0.4, 1.4, 4.2)
-    if (activeModal === 'projects') targetPos.set(-1.2, 1.5, 2.0)
-    else if (activeModal === 'skills') targetPos.set(1.2, 1.3, 2.2)
-    else if (activeModal === 'dossier') targetPos.set(-0.2, 2.2, 1.5)
-    state.camera.position.lerp(targetPos, delta * 3.5)
-  })
-  return null
-}
-
 // ==========================================
-// 4. MAIN APP COMPONENT (Handles the Toggle)
+// 4. MAIN PORTFOLIO VIEW
 // ==========================================
-// ==========================================
-// 4. MAIN APP COMPONENT (Handles the Toggle)
-// ==========================================
-export default function App() {
-  const [isClassicMode, setIsClassicMode] = useState(false)
-
-  const [activeModal, setActiveModal] = useState(null)
+function PortfolioHUD() {
+  const [isNotFound, setIsNotFound] = useState(
+    () => window.location.pathname !== '/' && window.location.pathname !== '/index.html'
+  )
+  const [activeLayer, setActiveLayer] = useState(PIPELINE_LAYERS[0])
+  const [activeFilter, setActiveFilter] = useState('All')
   const [activeBranch, setActiveBranch] = useState('systems')
   const [selectedSkill, setSelectedSkill] = useState(SKILL_TREES.systems.nodes[0])
-  const [githubStats, setGithubStats] = useState({ repos: 0, followers: 0, status: 'FETCHING_DATA...' })
+  const [soundEnabled, setSoundEnabled] = useState(true)
+  const [imgFailed, setImgFailed] = useState(false)
+  const [toastMsg, setToastMsg] = useState('')
+  const [githubStats, setGithubStats] = useState({ repos: '--', followers: '--', status: 'SYNCING...' })
 
-  const playHover = () => new Audio('/hover.mp3').play().catch(() => {})
-  const playClick = () => new Audio('/click.mp3').play().catch(() => {})
+  // Contact form state (validated AJAX + honeypot + cooldown)
+  const [formData, setFormData] = useState({ name: '', email: '', message: '', _gotcha: '' })
+  const [formStatus, setFormStatus] = useState({ type: '', text: '' })
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [lastSentAt, setLastSentAt] = useState(0)
 
+  const mouseRef = useRef({ x: 0, y: 0 })
+  const toastTimerRef = useRef(null)
+
+  const triggerToast = (msg) => {
+    setToastMsg(msg)
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    toastTimerRef.current = setTimeout(() => setToastMsg(''), 2800)
+  }
+
+  const playHover = () => {
+    if (!soundEnabled) return
+    new Audio('/hover.mp3').play().catch(() => {})
+  }
+
+  const playClick = () => {
+    if (!soundEnabled) return
+    new Audio('/click.mp3').play().catch(() => {})
+  }
+
+  // Track mouse for 3D terrain parallax
   useEffect(() => {
-    fetch('https://api.github.com/users/NihalBambale11')
-      .then(res => res.json())
-      .then(data => setGithubStats({ repos: data.public_repos, followers: data.followers, status: 'CONNECTION_STABLE' }))
-      .catch(() => setGithubStats({ ...githubStats, status: 'UPLINK_FAILED' }))
+    const onMove = (e) => {
+      mouseRef.current.x = (e.clientX / window.innerWidth) * 2 - 1
+      mouseRef.current.y = -(e.clientY / window.innerHeight) * 2 + 1
+    }
+    window.addEventListener('mousemove', onMove)
+    return () => window.removeEventListener('mousemove', onMove)
   }, [])
 
+  // Cached GitHub telemetry with 5s AbortController timeout
+  useEffect(() => {
+    try {
+      const cachedRaw = localStorage.getItem(GITHUB_CACHE_KEY)
+      if (cachedRaw) {
+        const cached = JSON.parse(cachedRaw)
+        if (Date.now() - cached.savedAt < GITHUB_CACHE_TTL_MS) {
+          setGithubStats({ repos: cached.repos, followers: cached.followers, status: 'CACHED_OK' })
+          return
+        }
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
+
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 5000)
+
+    fetch('https://api.github.com/users/NihalBambale11', { signal: controller.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error('HTTP_' + res.status)
+        return res.json()
+      })
+      .then((data) => {
+        if (typeof data.public_repos === 'number') {
+          const payload = { repos: data.public_repos, followers: data.followers, savedAt: Date.now() }
+          try {
+            localStorage.setItem(GITHUB_CACHE_KEY, JSON.stringify(payload))
+          } catch {
+            // Ignore storage quota errors
+          }
+          setGithubStats({ repos: payload.repos, followers: payload.followers, status: 'UPLINK_STABLE' })
+        } else {
+          setGithubStats({ repos: '15+', followers: '--', status: 'RATE_LIMITED' })
+        }
+      })
+      .catch(() => setGithubStats({ repos: '--', followers: '--', status: 'OFFLINE_FALLBACK' }))
+      .finally(() => clearTimeout(timeoutId))
+
+    return () => {
+      clearTimeout(timeoutId)
+      controller.abort()
+    }
+  }, [])
+
+  // Secret Konami Code Easter Egg
   useEffect(() => {
     const secretCode = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'b', 'a']
-    let keyHistory = []
+    let history = []
+    let matrixActive = false
+
     const handleKeyDown = (e) => {
-      keyHistory.push(e.key)
-      keyHistory = keyHistory.slice(-8)
-      if (JSON.stringify(keyHistory) === JSON.stringify(secretCode)) {
-        document.body.style.filter = 'hue-rotate(90deg) saturate(1.5)'
-        alert('[ SYSTEM OVERRIDE ] MATRIX MODE ENGAGED. WELCOME, ADMIN.')
+      history.push(e.key)
+      history = history.slice(-8)
+      if (JSON.stringify(history) === JSON.stringify(secretCode)) {
+        matrixActive = !matrixActive
+        document.body.style.filter = matrixActive ? 'hue-rotate(115deg) saturate(1.45)' : 'none'
+        triggerToast(matrixActive ? '[ SYSTEM OVERRIDE ] MATRIX MODE ENGAGED' : '[ SYSTEM RESTORED ] NOIR HUD ACTIVE')
       }
     }
+
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
+  // Clean up toast timer on unmount
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    }
+  }, [])
+
+  if (isNotFound) {
+    return (
+      <NotFoundScreen
+        onReturnHome={() => {
+          window.history.pushState({}, '', '/')
+          setIsNotFound(false)
+        }}
+      />
+    )
+  }
+
+  const copyEmail = () => {
+    playClick()
+    navigator.clipboard?.writeText('nihalbambale2000@gmail.com')
+    triggerToast('✓ Email copied: nihalbambale2000@gmail.com')
+  }
+
+  const handleFormSubmit = async (e) => {
+    e.preventDefault()
+    playClick()
+    setFormStatus({ type: '', text: '' })
+
+    // Honeypot bot trap
+    if (formData._gotcha) {
+      setFormStatus({ type: 'success', text: '✓ Transmission received.' })
+      return
+    }
+
+    // Client-side rate limit (30s cooldown)
+    const secondsSinceLast = Math.floor((Date.now() - lastSentAt) / 1000)
+    if (lastSentAt && secondsSinceLast < 30) {
+      setFormStatus({ type: 'error', text: `Rate limit active: please wait ${30 - secondsSinceLast}s before sending another message.` })
+      return
+    }
+
+    // Strict input validation
+    const name = formData.name.trim()
+    const email = formData.email.trim()
+    const message = formData.message.trim()
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+    if (name.length < 2) {
+      setFormStatus({ type: 'error', text: 'Please enter a valid name (at least 2 characters).' })
+      return
+    }
+    if (!emailRegex.test(email)) {
+      setFormStatus({ type: 'error', text: 'Please enter a valid email address.' })
+      return
+    }
+    if (message.length < 10) {
+      setFormStatus({ type: 'error', text: 'Please write a short message (at least 10 characters).' })
+      return
+    }
+    if (FORMSPREE_ENDPOINT.includes('YOUR_ENDPOINT_HERE')) {
+      setFormStatus({ type: 'error', text: 'Contact endpoint not configured yet. Please email nihalbambale2000@gmail.com directly.' })
+      return
+    }
+
+    setIsSubmitting(true)
+    try {
+      const res = await fetch(FORMSPREE_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ name, email, message })
+      })
+      if (!res.ok) throw new Error('SUBMIT_FAILED')
+      setLastSentAt(Date.now())
+      setFormData({ name: '', email: '', message: '', _gotcha: '' })
+      setFormStatus({ type: 'success', text: '✓ TRANSMISSION RECEIVED. Nihal will reply shortly.' })
+      triggerToast('✓ Message transmitted successfully')
+    } catch {
+      setFormStatus({
+        type: 'error',
+        text: 'Network uplink failed. Please try again or copy nihalbambale2000@gmail.com below.'
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const filteredProjects =
+    activeFilter === 'All' ? PROJECTS : PROJECTS.filter((p) => p.filter === activeFilter)
+
   const currentTree = SKILL_TREES[activeBranch]
+
   const handleBranchSwitch = (branchKey) => {
+    playClick()
     setActiveBranch(branchKey)
     setSelectedSkill(SKILL_TREES[branchKey].nodes[0])
   }
 
   return (
-    <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden' }}>
-      
-      {/* ==========================================
-          LAYER 1: CLASSIC 2D MODE (Sits on top)
-          ========================================== */}
-      <div style={{
-        display: isClassicMode ? 'block' : 'none',
-        position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 999999
-      }}>
-        <ClassicPortfolio onToggle={() => {
-          setActiveModal(null) // Reset 3D menus behind the scenes
-          setIsClassicMode(false) // Pull back the curtain to reveal 3D
-        }} />
+    <>
+      <TacticalBoot />
+
+      {/* FIXED PROCEDURAL 3D WIREFRAME BACKGROUND */}
+      <div className="bg-webgl">
+        <WebGLBoundary fallback={null}>
+          <Canvas camera={{ position: [0, 1.4, 5.5], fov: 55 }} dpr={[1, 1.5]}>
+            <WireframeTerrain mouseRef={mouseRef} />
+            <Sparkles count={140} scale={14} size={1.2} speed={0.25} opacity={0.3} color="#00f0ff" />
+            <Sparkles count={70} scale={12} size={1.6} speed={0.2} opacity={0.25} color="#ff2a4b" />
+          </Canvas>
+        </WebGLBoundary>
       </div>
+      <div className="opart-grid" />
+      <div className="hud-scanlines" />
 
-      {/* ==========================================
-          LAYER 2: 3D WORKSTATION (Hides in background)
-          ========================================== */}
-      <div style={{
-        visibility: isClassicMode ? 'hidden' : 'visible',
-        opacity: isClassicMode ? 0 : 1,
-        pointerEvents: isClassicMode ? 'none' : 'auto',
-        position: 'absolute', top: 0, left: 0, width: '100%', height: '100%',
-        fontFamily: 'monospace', transition: 'opacity 0.3s ease'
-      }}>
-        
-        <BootSequence />
-        <div className="scanlines"></div>
+      <div className="app-shell">
+        {/* STICKY TACTICAL NAVBAR */}
+        <header className="hud-nav">
+          <div className="hud-nav-inner">
+            <a href="#top" className="brand-mark" onClick={playClick}>
+              <span className="brand-badge">NB</span>
+              <span>NIHAL.</span>
+            </a>
 
-        {/* TOP-CENTER GLOBAL MODE TOGGLE */}
-        <button 
-          onClick={() => {
-            setActiveModal(null)
-            setIsClassicMode(true) // Drop the 2D curtain over the screen
-          }}
-          style={{
-            position: 'absolute', top: '20px', left: '50%', transform: 'translateX(-50%)', zIndex: 100,
-            background: 'rgba(11, 12, 16, 0.8)', border: '1px solid rgba(255,255,255,0.2)', color: '#ccc',
-            padding: '6px 14px', borderRadius: '4px', cursor: 'pointer', fontFamily: 'monospace', fontSize: '0.75rem',
-            backdropFilter: 'blur(4px)', transition: 'all 0.2s ease'
-          }}
-          onMouseEnter={(e) => { e.target.style.color = '#fff'; e.target.style.borderColor = '#fff' }}
-          onMouseLeave={(e) => { e.target.style.color = '#ccc'; e.target.style.borderColor = 'rgba(255,255,255,0.2)' }}
-        >
-          [ VIEW 2D CLASSIC MODE ]
-        </button>
+            <nav className="nav-links" aria-label="Primary Navigation">
+              <a href="#pipeline" onMouseEnter={playHover} onClick={playClick}>Pipeline</a>
+              <a href="#matrix" onMouseEnter={playHover} onClick={playClick}>Matrix</a>
+              <a href="#loadout" onMouseEnter={playHover} onClick={playClick}>Loadout</a>
+              <a href="#comms" onMouseEnter={playHover} onClick={playClick}>Quest &amp; Comms</a>
+            </nav>
 
-        {/* TOP-LEFT COMPACT PLAYER HUD */}
-        <div className="hud-left" style={{
-          position: 'absolute', top: '20px', left: '20px', zIndex: 10,
-          maxWidth: '360px', padding: '1.2rem 1.4rem',
-          background: 'rgba(11, 12, 16, 0.82)', backdropFilter: 'blur(8px)',
-          borderLeft: '3px solid #00ffcc', borderTop: '1px solid rgba(0, 255, 204, 0.25)',
-          borderRight: '1px solid rgba(0, 255, 204, 0.25)', borderBottom: '1px solid rgba(0, 255, 204, 0.25)',
-          borderRadius: '6px', color: 'white', pointerEvents: 'none'
-        }}>
-          <div style={{ display: 'inline-block', background: 'rgba(0, 255, 204, 0.15)', border: '1px solid #00ffcc', color: '#00ffcc', padding: '2px 8px', fontSize: '0.68rem', marginBottom: '8px' }}>
-            SWE 1 @ MIRAFRA • M.TECH @ IIT PATNA
-          </div>
-          <h1 style={{ margin: 0, color: '#00ffcc', fontSize: '1.9rem', letterSpacing: '1px', textShadow: '0 0 12px rgba(0, 255, 204, 0.35)' }}>
-            NIHAL BAMBALE
-          </h1>
-          <h2 style={{ margin: '4px 0 8px 0', fontSize: '0.88rem', color: '#e0e0e0', fontWeight: 'normal' }}>
-            Software Engineer | Multimedia &amp; Embedded Systems
-          </h2>
-          <p className="bio-text" style={{ margin: 0, lineHeight: '1.45', fontSize: '0.78rem', color: '#aaa' }}>
-            Engineering real-time A/V streaming pipelines, V4L2 zero-copy memory architectures, and Qt/QML applications on custom SoC &amp; Linux platforms.
-          </p>
-        </div>
-
-        {/* RIGHT/BOTTOM SYSTEM TERMINAL & QUICK LINKS */}
-        <div className="hud-right" style={{
-          position: 'absolute', top: '20px', right: '20px', zIndex: 10,
-          width: '260px', padding: '1rem',
-          background: 'rgba(11, 12, 16, 0.82)', backdropFilter: 'blur(8px)',
-          borderRight: '3px solid #ffcc00', borderTop: '1px solid rgba(255, 204, 0, 0.25)',
-          borderLeft: '1px solid rgba(255, 204, 0, 0.25)', borderBottom: '1px solid rgba(255, 204, 0, 0.25)',
-          borderRadius: '6px', color: 'white', pointerEvents: 'auto'
-        }}>
-          <div style={{ fontSize: '0.7rem', color: '#ffcc00', marginBottom: '12px', letterSpacing: '1px' }}>
-            [ SYSTEM UPLINK : ONLINE ]
-          </div>
-
-          <div className="mobile-nav-menu">
-            <button className="mobile-nav-btn" onMouseEnter={playHover} onClick={() => { playClick(); setActiveModal('projects') }} style={{ border: '1px solid #00ffcc', color: '#00ffcc' }}>[ VIEW PROJECTS ]</button>
-            <button className="mobile-nav-btn" onMouseEnter={playHover} onClick={() => { playClick(); setActiveModal('skills') }} style={{ border: '1px solid #ff3366', color: '#ff3366' }}>[ SKILL TREE ]</button>
-            <button className="mobile-nav-btn" onMouseEnter={playHover} onClick={() => { playClick(); setActiveModal('dossier') }} style={{ border: '1px solid #ffcc00', color: '#ffcc00' }}>[ QUEST LOG ]</button>
-          </div>
-          
-          <div className="quick-links-group" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <a href="https://github.com/NihalBambale11" target="_blank" rel="noreferrer" className="quick-link" style={{ color: '#fff' }}>&gt; GITHUB_ARCHIVE</a>
-            <a href="https://linkedin.com/in/YOUR_LINKEDIN" target="_blank" rel="noreferrer" className="quick-link" style={{ color: '#00ccff' }}>&gt; LINKEDIN_NETWORK</a>
-            <a href="/Nihal_Bambale.pdf" download="Nihal_Bambale_Resume.pdf" className="quick-link" style={{ color: '#ff3366' }}>&gt; DOWNLOAD_RESUME.exe</a>
-          </div>
-
-          <div className="boot-text" style={{ marginTop: '15px', borderTop: '1px solid rgba(255, 255, 255, 0.1)', paddingTop: '10px', fontSize: '0.65rem', color: '#555', lineHeight: '1.6' }}>
-            &gt; GITHUB_API_UPLINK: <span style={{ color: githubStats.status === 'CONNECTION_STABLE' ? '#00ffcc' : '#ffcc00' }}>[{githubStats.status}]</span><br/>
-            &gt; PUBLIC_ARCHIVES: <span style={{ color: '#fff' }}>{githubStats.repos} REPOSITORIES</span><br/>
-            &gt; NETWORK_NODES: <span style={{ color: '#fff' }}>{githubStats.followers} CONNECTIONS</span><br/>
-            &gt; AWAITING_COMMAND...
-          </div>
-        </div>
-
-        {/* MODALS */}
-        {activeModal === 'projects' && (
-          <div className="modal-container" style={modalContainerStyle('#00ffcc')}>
-            <div style={modalHeaderStyle}>
-              <div>
-                <h2 style={{ margin: 0, color: '#00ffcc', letterSpacing: '2px', fontSize: '1.4rem' }}>// DEPLOYED SYSTEMS &amp; PROJECTS</h2>
-                <span style={{ fontSize: '0.8rem', color: '#888' }}>PRODUCTION EMBEDDED PIPELINES &amp; FULL-STACK BUILDS</span>
-              </div>
-              <button onClick={() => setActiveModal(null)} style={closeButtonStyle}>[ ESC / CLOSE ]</button>
+            <div className="nav-actions">
+              <button
+                className={`btn-icon ${soundEnabled ? 'active' : ''}`}
+                onClick={() => setSoundEnabled((prev) => !prev)}
+                aria-label="Toggle UI Sound Effects"
+              >
+                SFX: {soundEnabled ? 'ON' : 'OFF'}
+              </button>
+              <a
+                href="/Nihal_Bambale.pdf"
+                download="Nihal_Bambale_Resume.pdf"
+                className="btn-hud btn-primary"
+                onMouseEnter={playHover}
+                onClick={playClick}
+              >
+                RESUME.PDF ↓
+              </a>
             </div>
-            <div className="projects-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.2rem', marginTop: '1.5rem' }}>
-              {PROJECTS.map((proj) => (
-                <div key={proj.id} className="project-card" style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(0, 255, 204, 0.25)', borderRadius: '6px', padding: '1.2rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                  <div>
-                    <span style={{ color: '#00ffcc', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '1px' }}>{proj.category}</span>
-                    <h3 style={{ margin: '0.4rem 0 0.6rem 0', color: '#fff', fontSize: '1.1rem' }}>{proj.title}</h3>
-                    <p style={{ fontSize: '0.82rem', color: '#bbb', lineHeight: '1.5' }}>{proj.description}</p>
-                    <p style={{ fontSize: '0.75rem', color: '#00ffcc', background: 'rgba(0, 255, 204, 0.06)', padding: '6px', borderRadius: '4px' }}>⚡ {proj.metrics}</p>
+          </div>
+        </header>
+
+        <main id="top" className="container">
+          {/* HERO SPLIT SECTION */}
+          <section className="hero-section">
+            <div className="hero-grid">
+              {/* Left Column: Identity & Metrics */}
+              <div className="hero-left">
+                <div>
+                  <div className="status-pill">
+                    <span className="pulse-dot" />
+                    SWE 1 @ MIRAFRA • M.TECH @ IIT PATNA
                   </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginTop: '0.8rem' }}>
-                    {proj.tech.map((t, idx) => <span key={idx} style={{ background: 'rgba(0, 255, 204, 0.1)', border: '1px solid rgba(0, 255, 204, 0.3)', color: '#00ffcc', fontSize: '0.68rem', padding: '2px 6px', borderRadius: '3px' }}>{t}</span>)}
+
+                  <div className="hero-kicker">// PORTFOLIO // EMBEDDED &amp; MULTIMEDIA SYSTEMS</div>
+                  <h1 className="hero-name">
+                    NIHAL <span>BAMBALE.</span>
+                  </h1>
+                  <div className="hero-role">
+                    &gt; C++ Systems Engineer | V4L2 Zero-Copy, RTP/UDP Streaming &amp; Qt/QML
+                  </div>
+                  <p className="hero-bio">
+                    Engineering low-latency audio-video streaming engines, zero-copy DMA capture pipelines,
+                    and cross-platform Qt/QML applications on custom embedded Linux SoC platforms —
+                    paired with graduate research in AI &amp; Data Science at IIT Patna.
+                  </p>
+
+                  <div className="hero-cta-row">
+                    <a href="#pipeline" className="btn-hud btn-primary" onMouseEnter={playHover} onClick={playClick}>
+                      INSPECT ARCHITECTURE →
+                    </a>
+                    <a href="#comms" className="btn-hud btn-ghost" onMouseEnter={playHover} onClick={playClick}>
+                      INITIATE COMMS
+                    </a>
+                    <a
+                      href="https://github.com/NihalBambale11"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-hud btn-ghost"
+                      onMouseEnter={playHover}
+                      onClick={playClick}
+                    >
+                      GITHUB ↗
+                    </a>
+                    <a
+                      href="https://www.linkedin.com/in/YOUR_LINKEDIN"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-hud btn-ghost"
+                      onMouseEnter={playHover}
+                      onClick={playClick}
+                    >
+                      LINKEDIN ↗
+                    </a>
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
 
-        {activeModal === 'skills' && (
-          <div className="modal-container" style={modalContainerStyle(currentTree.color)}>
-            <div style={modalHeaderStyle}>
-              <div>
-                <h2 style={{ margin: 0, color: currentTree.color, letterSpacing: '2px', fontSize: '1.4rem' }}>// SKILL TREE &amp; TECH LOADOUT</h2>
-                <span style={{ fontSize: '0.8rem', color: '#aaa' }}>HACKERRANK STATS: C++ (5★ GOLD) | JAVA (4★) | SQL (4★)</span>
+                <div className="metrics-strip">
+                  <div className="metric-box">
+                    <div className="metric-val">ZERO-COPY</div>
+                    <div className="metric-label">V4L2 DMA Pipelines</div>
+                  </div>
+                  <div className="metric-box">
+                    <div className="metric-val">5★ GOLD</div>
+                    <div className="metric-label">HackerRank C++ Mastery</div>
+                  </div>
+                  <div className="metric-box">
+                    <div className="metric-val">LIVE A/V</div>
+                    <div className="metric-label">RTP / UDP / Opus Stack</div>
+                  </div>
+                </div>
               </div>
-              <button onClick={() => setActiveModal(null)} style={closeButtonStyle}>[ ESC / CLOSE ]</button>
+
+              {/* Right Column: Clean Portrait + 3D Core + GitHub Bar */}
+<aside className="telemetry-card">
+                <div className="telemetry-header">
+                  <span style={{ color: '#fff', fontWeight: 700 }}>ENGINEER PROFILE // HYDERABAD, IN</span>
+                  <span style={{ color: '#00f0ff' }}>● ONLINE</span>
+                </div>
+
+                <div className="dossier-visual-row">
+                  {/* Left: True 3:4 Vertical Portrait Frame (Zero Zoom) */}
+                  <div className="profile-frame">
+                    <div className="profile-img-wrap">
+                      {!imgFailed ? (
+                        <img
+                          src="/profile.jpg"
+                          alt="Nihal Bambale — Software Engineer"
+                          className="profile-img"
+                          onError={() => setImgFailed(true)}
+                        />
+                      ) : (
+                        <div className="profile-fallback">
+                          <strong style={{ fontSize: '1.6rem' }}>NB</strong>
+                          <span style={{ fontSize: '0.65rem', marginTop: '4px' }}>PORTRAIT OFFLINE</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="profile-caption">
+                      <span>NIHAL BAMBALE</span>
+                      <span style={{ color: '#00f0ff' }}>SWE 1</span>
+                    </div>
+                  </div>
+
+                  {/* Right: 3D Core + Compact Telemetry Specs */}
+                  <div className="dossier-side-panel">
+                    <div className="core-viewport">
+                      <WebGLBoundary fallback={<div className="profile-fallback">SOC_CORE</div>}>
+                        <Canvas camera={{ position: [0, 0, 4.3], fov: 45 }} dpr={[1, 1.5]}>
+                          <HolographicCore />
+                        </Canvas>
+                      </WebGLBoundary>
+                      <div className="core-overlay-label">SOC_CORE</div>
+                      <div className="core-overlay-fps">60FPS</div>
+                    </div>
+
+                    <div className="dossier-mini-specs">
+                      <div className="mini-spec-row">
+                        <span>ROLE</span>
+                        <strong>SWE 1 @ Mirafra</strong>
+                      </div>
+                      <div className="mini-spec-row">
+                        <span>STACK</span>
+                        <strong>C++ / Linux / Qt</strong>
+                      </div>
+                      <div className="mini-spec-row">
+                        <span>ACADEMIA</span>
+                        <strong>M.Tech IIT Patna</strong>
+                      </div>
+                      <div className="mini-spec-row">
+                        <span>RANK</span>
+                        <strong style={{ color: '#ff2a4b' }}>C++ 5★ Gold</strong>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="github-bar">
+                  <span>GITHUB: <strong style={{ color: '#00f0ff' }}>[{githubStats.status}]</strong></span>
+                  <span>REPOS: <strong style={{ color: '#fff' }}>{githubStats.repos}</strong></span>
+                  <span>NODES: <strong style={{ color: '#fff' }}>{githubStats.followers}</strong></span>
+                </div>
+              </aside>
             </div>
-            <div style={{ display: 'flex', gap: '10px', marginTop: '1.2rem', flexWrap: 'wrap' }}>
-              {Object.entries(SKILL_TREES).map(([key, branch]) => (
-                <button key={key} onClick={() => handleBranchSwitch(key)} style={{ flex: 1, minWidth: '170px', padding: '10px', background: activeBranch === key ? `${branch.color}22` : 'rgba(255,255,255,0.03)', border: `1px solid ${activeBranch === key ? branch.color : '#333'}`, color: activeBranch === key ? branch.color : '#888', borderRadius: '6px', cursor: 'pointer', fontFamily: 'monospace', fontWeight: 'bold', fontSize: '0.78rem', textAlign: 'left' }}>
-                  ◆ {branch.name.split('//')[0]}
-                  <div style={{ fontSize: '0.68rem', color: '#ccc', marginTop: '3px', fontWeight: 'normal' }}>{branch.name.split('//')[1]}</div>
+
+            {/* Full-Width 3-Column Core Capabilities Strip (Zero Empty Space) */}
+            <div className="hero-modules-strip">
+              <div className="module-item">
+                <div className="module-code">01.EMBEDDED_LINUX</div>
+                <div className="module-title">Custom SoC Multimedia Bring-Up</div>
+                <div className="module-desc">V4L2 capture, DMA-BUF ring buffers &amp; ARM64 user-space C/C++ pipelines.</div>
+              </div>
+              <div className="module-item">
+                <div className="module-code">02.NETWORK_STREAMING</div>
+                <div className="module-title">Low-Latency RTP/UDP Engine</div>
+                <div className="module-desc">TurboJPEG + two-way Opus streaming via Live555 &amp; custom Dockerized signaling.</div>
+              </div>
+              <div className="module-item">
+                <div className="module-code">03.CROSS_PLATFORM_UI</div>
+                <div className="module-title">Qt 6 / QML &amp; Full-Stack Systems</div>
+                <div className="module-desc">Multithreaded C++ clients (RJNViewer, SaveVault) &amp; Spring Boot / React apps.</div>
+              </div>
+            </div>
+          </section>
+
+          {/* SECTION 01: INTERACTIVE 5-LAYER A/V PIPELINE INSPECTOR */}
+          <section id="pipeline" className="hud-section">
+            <div className="section-meta">
+              <span>// 01.00 SEC_ARCHITECTURE</span>
+              <span>INDEX [01 / 04]</span>
+            </div>
+            <h2 className="section-title">Flagship 5-Layer Embedded A/V Pipeline</h2>
+            <p className="section-subtitle">
+              Production architecture built for real-time camera capture, zero-copy memory handling,
+              low-latency network streaming, and cross-platform playback. Select any stage below to inspect implementation specs.
+            </p>
+
+            <div className="pipeline-shell">
+              <div className="pipeline-tabs">
+                {PIPELINE_LAYERS.map((layer) => {
+                  const isActive = activeLayer.id === layer.id
+                  return (
+                    <button
+                      key={layer.id}
+                      className={`pipeline-tab ${isActive ? 'active' : ''}`}
+                      onMouseEnter={playHover}
+                      onClick={() => {
+                        playClick()
+                        setActiveLayer(layer)
+                      }}
+                    >
+                      <span className="pipeline-tab-num">{layer.id}</span>
+                      <span className="pipeline-tab-name">{layer.short}</span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="pipeline-detail">
+                <div>
+                  <div className="pipeline-layer-tag">{activeLayer.tag}</div>
+                  <h3>{activeLayer.title}</h3>
+                  <p>{activeLayer.desc}</p>
+                </div>
+
+                <div className="pipeline-specs">
+                  {activeLayer.specs.map((s) => (
+                    <div key={s.k} className="spec-row">
+                      <span>{s.k}</span>
+                      <span>{s.v}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* SECTION 02: FILTERABLE SYSTEMS MATRIX */}
+          <section id="matrix" className="hud-section">
+            <div className="section-meta">
+              <span>// 02.00 SEC_DEPLOYMENTS</span>
+              <span>INDEX [02 / 04]</span>
+            </div>
+            <h2 className="section-title">The Systems Matrix</h2>
+            <p className="section-subtitle">
+              Filterable index of embedded Linux multimedia engines, Qt/QML desktop &amp; mobile clients, and full-stack builds.
+            </p>
+
+            <div className="filter-bar">
+              {FILTER_CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  className={`filter-pill ${activeFilter === cat ? 'active' : ''}`}
+                  onMouseEnter={playHover}
+                  onClick={() => {
+                    playClick()
+                    setActiveFilter(cat)
+                  }}
+                >
+                  {cat} {cat === 'All' ? `(${PROJECTS.length})` : ''}
                 </button>
               ))}
             </div>
-            <div className="skills-grid" style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: '1.5rem', marginTop: '1.5rem', alignItems: 'center' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+
+            <div className="matrix-grid">
+              {filteredProjects.length === 0 ? (
+                <div className="empty-state-box">
+                  <div>[ NO DEPLOYMENTS FOUND IN THIS CATEGORY ]</div>
+                  <button
+                    className="btn-hud btn-ghost"
+                    style={{ marginTop: '1rem' }}
+                    onClick={() => setActiveFilter('All')}
+                  >
+                    RESET FILTER
+                  </button>
+                </div>
+              ) : (
+                filteredProjects.map((proj) => (
+                  <article key={proj.id} className="sys-card" onMouseEnter={playHover}>
+                    <div>
+                      <div className="sys-card-top">
+                        <span className="sys-cat">{proj.category}</span>
+                        <span className="sys-code">{proj.code}</span>
+                      </div>
+                      <h3>{proj.title}</h3>
+                      <p>{proj.description}</p>
+                      <div className="sys-metric">⚡ {proj.metrics}</div>
+                    </div>
+                    <div className="tag-row">
+                      {proj.tech.map((t) => (
+                        <span key={t} className="tech-tag">{t}</span>
+                      ))}
+                    </div>
+                  </article>
+                ))
+              )}
+            </div>
+          </section>
+
+          {/* SECTION 03: SKILL TREE & TECH LOADOUT */}
+          <section id="loadout" className="hud-section">
+            <div className="section-meta">
+              <span>// 03.00 SEC_LOADOUT</span>
+              <span>INDEX [03 / 04]</span>
+            </div>
+            <h2 className="section-title">Skill Tree &amp; Tech Loadout</h2>
+            <p className="section-subtitle">
+              Select a specialization branch and inspect individual modules. Verified HackerRank ratings: C++ (5★ Gold), Java (4★), SQL (4★).
+            </p>
+
+            <div className="branch-tabs">
+              {Object.entries(SKILL_TREES).map(([key, branch]) => {
+                const isSelected = activeBranch === key
+                return (
+                  <button
+                    key={key}
+                    className="branch-btn"
+                    onMouseEnter={playHover}
+                    onClick={() => handleBranchSwitch(key)}
+                    style={{
+                      borderColor: isSelected ? branch.color : 'rgba(255,255,255,0.09)',
+                      background: isSelected ? `${branch.color}18` : 'rgba(13, 15, 20, 0.86)'
+                    }}
+                  >
+                    <div style={{ color: isSelected ? branch.color : '#fff', fontWeight: 700, fontSize: '0.8rem' }}>
+                      ◆ {branch.name.split('//')[0]}
+                    </div>
+                    <div style={{ color: '#98a2b3', fontSize: '0.68rem', marginTop: '4px' }}>
+                      {branch.name.split('//')[1]}
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="loadout-grid">
+              <div className="skill-nodes-col">
                 {currentTree.nodes.map((node, i) => {
                   const isSelected = selectedSkill.id === node.id
                   return (
-                    <div key={node.id} className="skill-node" onClick={() => setSelectedSkill(node)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', cursor: 'pointer', borderRadius: '6px', background: isSelected ? `${currentTree.color}25` : 'rgba(255,255,255,0.03)', border: `1px solid ${isSelected ? currentTree.color : 'rgba(255,255,255,0.12)'}`, boxShadow: isSelected ? `0 0 15px ${currentTree.color}40` : 'none' }}>
+                    <div
+                      key={node.id}
+                      className="skill-row"
+                      role="button"
+                      tabIndex={0}
+                      onMouseEnter={playHover}
+                      onClick={() => {
+                        playClick()
+                        setSelectedSkill(node)
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          playClick()
+                          setSelectedSkill(node)
+                        }
+                      }}
+                      style={{
+                        borderColor: isSelected ? currentTree.color : 'rgba(255,255,255,0.09)',
+                        background: isSelected ? `${currentTree.color}18` : 'rgba(13, 15, 20, 0.86)'
+                      }}
+                    >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <span style={{ width: '28px', height: '28px', borderRadius: '50%', border: `2px solid ${currentTree.color}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', color: currentTree.color, fontWeight: 'bold' }}>0{i + 1}</span>
-                        <span style={{ color: '#fff', fontSize: '0.95rem', fontWeight: 'bold' }}>{node.name}</span>
+                        <span
+                          style={{
+                            width: '28px',
+                            height: '28px',
+                            borderRadius: '50%',
+                            border: `1.5px solid ${currentTree.color}`,
+                            color: currentTree.color,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontFamily: 'var(--font-mono)',
+                            fontSize: '0.72rem',
+                            fontWeight: 700
+                          }}
+                        >
+                          0{i + 1}
+                        </span>
+                        <span style={{ fontWeight: 700, color: '#fff', fontSize: '0.94rem' }}>{node.name}</span>
                       </div>
-                      <span style={{ color: currentTree.color, fontSize: '0.8rem', border: `1px solid ${currentTree.color}`, padding: '2px 8px', borderRadius: '4px' }}>LVL {node.rank}</span>
+                      <span
+                        style={{
+                          fontFamily: 'var(--font-mono)',
+                          fontSize: '0.75rem',
+                          color: currentTree.color,
+                          border: `1px solid ${currentTree.color}`,
+                          padding: '2px 8px',
+                          borderRadius: '3px'
+                        }}
+                      >
+                        LVL {node.rank}
+                      </span>
                     </div>
                   )
                 })}
               </div>
-              <div style={{ background: 'rgba(0, 0, 0, 0.5)', border: `1px solid ${currentTree.color}`, borderRadius: '8px', padding: '1.5rem', boxShadow: `inset 0 0 25px ${currentTree.color}20` }}>
-                <div style={{ fontSize: '0.72rem', color: currentTree.color, letterSpacing: '1px', textTransform: 'uppercase' }}>[ SKILL INSPECTOR ]</div>
-                <h3 style={{ margin: '0.5rem 0', fontSize: '1.4rem', color: '#fff' }}>{selectedSkill.name}</h3>
-                <div style={{ fontSize: '0.8rem', color: currentTree.color, marginBottom: '1rem' }}>Mastery Rank: {selectedSkill.rank}</div>
-                <p style={{ fontSize: '0.88rem', color: '#ccc', lineHeight: '1.6', borderTop: '1px solid #333', paddingTop: '1rem' }}>{selectedSkill.desc}</p>
-                <div style={{ marginTop: '1.2rem', padding: '10px', background: `${currentTree.color}15`, borderLeft: `3px solid ${currentTree.color}`, fontSize: '0.78rem', color: '#ddd' }}>
-                  <strong>PASSIVE LOADOUT BONUS:</strong><br />{currentTree.loadoutBonus}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
 
-        {activeModal === 'dossier' && (
-          <div className="modal-container" style={modalContainerStyle('#ffcc00')}>
-            <div style={modalHeaderStyle}>
-              <div>
-                <h2 style={{ margin: 0, color: '#ffcc00', letterSpacing: '2px', fontSize: '1.4rem' }}>// QUEST LOG &amp; COMMS TERMINAL</h2>
-                <span style={{ fontSize: '0.8rem', color: '#888' }}>CAREER TIMELINE, EDUCATION &amp; VISITOR TRANSMISSION</span>
+              <div
+                className="skill-inspector"
+                style={{
+                  border: `1px solid ${currentTree.color}`,
+                  boxShadow: `inset 0 0 30px ${currentTree.color}15`
+                }}
+              >
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: currentTree.color, letterSpacing: '1.2px' }}>
+                  [ SKILL_INSPECTOR // ACTIVE_NODE ]
+                </div>
+                <h3 style={{ margin: '0.6rem 0 0.35rem 0', fontSize: '1.45rem', color: '#fff' }}>
+                  {selectedSkill.name}
+                </h3>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: currentTree.color, marginBottom: '1rem' }}>
+                  Mastery Rank: {selectedSkill.rank}
+                </div>
+                <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.92rem', lineHeight: 1.65, borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '1rem' }}>
+                  {selectedSkill.desc}
+                </p>
+                <div
+                  style={{
+                    marginTop: '1.3rem',
+                    padding: '0.85rem 1rem',
+                    background: `${currentTree.color}14`,
+                    borderLeft: `3px solid ${currentTree.color}`,
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: '0.76rem',
+                    color: '#e2e8f0'
+                  }}
+                >
+                  <strong>PASSIVE LOADOUT BONUS:</strong>
+                  <div style={{ marginTop: '4px' }}>{currentTree.loadoutBonus}</div>
+                </div>
               </div>
-              <button onClick={() => setActiveModal(null)} style={closeButtonStyle}>[ ESC / CLOSE ]</button>
             </div>
-            <div className="dossier-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '2rem', marginTop: '1.5rem' }}>
-              <div>
-                <h3 style={{ color: '#ffcc00', borderBottom: '1px solid #333', paddingBottom: '6px' }}>◆ ACTIVE QUEST (EXPERIENCE)</h3>
-                <h4 style={{ margin: '0.5rem 0 0.2rem 0', color: '#fff' }}>Software Engineer 1 | Mirafra Technologies</h4>
-                <span style={{ fontSize: '0.75rem', color: '#00ffcc' }}>September 2024 – Present | Hyderabad, India</span>
-                <ul style={{ fontSize: '0.82rem', color: '#bbb', lineHeight: '1.6', paddingLeft: '1.2rem', marginTop: '0.6rem' }}>
-                  <li>Engineered real-time multimedia streaming apps using Live555, RTP/UDP, TurboJPEG &amp; Opus.</li>
-                  <li>Implemented V4L2 zero-copy capture pipelines via custom IOCTLs to minimize latency.</li>
-                  <li>Built cross-platform C++ &amp; Qt/QML streaming clients with ALSA audio integration.</li>
-                </ul>
-                <h3 style={{ color: '#ffcc00', borderBottom: '1px solid #333', paddingBottom: '6px', marginTop: '1.5rem' }}>◆ ACADEMIA</h3>
-                <div style={{ marginBottom: '0.8rem' }}>
-                  <strong style={{ color: '#fff', fontSize: '0.88rem' }}>M.Tech in AI &amp; Data Science</strong>
-                  <div style={{ fontSize: '0.75rem', color: '#00ffcc' }}>IIT Patna | 2026 – Present</div>
+          </section>
+
+          {/* SECTION 04: QUEST LOG & DIRECT COMMS */}
+          <section id="comms" className="hud-section">
+            <div className="section-meta">
+              <span>// 04.00 SEC_QUEST_AND_COMMS</span>
+              <span>INDEX [04 / 04]</span>
+            </div>
+            <h2 className="section-title">Quest Log &amp; Direct Dispatch</h2>
+            <p className="section-subtitle">
+              Production track record, academic foundation, and direct communication uplink.
+            </p>
+
+            <div className="dossier-split">
+              {/* Career & Education */}
+              <div className="timeline-card">
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: '#ff2a4b', marginBottom: '1.25rem', letterSpacing: '1px' }}>
+                  ◆ ACTIVE QUEST &amp; ACADEMIA
                 </div>
-                <div style={{ marginBottom: '0.8rem' }}>
-                  <strong style={{ color: '#fff', fontSize: '0.88rem' }}>PG-DAC (Advanced Computing)</strong>
-                  <div style={{ fontSize: '0.75rem', color: '#aaa' }}>CDAC Pune | 2024</div>
+
+                <div className="timeline-block">
+                  <div className="timeline-date">SEPT 2024 – PRESENT // HYDERABAD, INDIA</div>
+                  <h4>Software Engineer 1 — Mirafra Technologies</h4>
+                  <ul>
+                    <li>Engineered real-time A/V streaming applications using Live555, RTP/UDP, TurboJPEG &amp; Opus on custom SoC hardware.</li>
+                    <li>Implemented V4L2 zero-copy DMA capture pipelines via custom IOCTLs to eliminate CPU frame-copy overhead.</li>
+                    <li>Built cross-platform C++ and Qt 6/QML streaming clients with synchronized ALSA audio playback.</li>
+                  </ul>
+                </div>
+
+                <div className="timeline-block">
+                  <div className="timeline-date">2026 – PRESENT // IIT PATNA</div>
+                  <h4>M.Tech in Artificial Intelligence &amp; Data Science</h4>
+                  <p style={{ margin: '0.3rem 0 0 0', color: '#98a2b3', fontSize: '0.86rem' }}>
+                    Focus on Algorithms, Computer Systems, Probability &amp; Statistics, and Advanced Machine Learning.
+                  </p>
+                </div>
+
+                <div className="timeline-block">
+                  <div className="timeline-date">2024 // CDAC PUNE</div>
+                  <h4>Post Graduate Diploma in Advanced Computing (PG-DAC)</h4>
+                  <p style={{ margin: '0.3rem 0 0 0', color: '#98a2b3', fontSize: '0.86rem' }}>
+                    Built full-stack enterprise systems with Java, Spring Boot, React, and relational/NoSQL databases.
+                  </p>
                 </div>
               </div>
-              <div style={{ background: 'rgba(0, 0, 0, 0.4)', border: '1px solid rgba(255, 204, 0, 0.3)', borderRadius: '8px', padding: '1.4rem' }}>
-                <h3 style={{ color: '#ffcc00', margin: '0 0 0.4rem 0', fontSize: '1.1rem' }}>◆ TRANSMIT COMMS TO NIHAL</h3>
-                <form action="https://formspree.io/f/YOUR_ENDPOINT_HERE" method="POST">
-                  <div style={{ marginBottom: '0.9rem' }}>
-                    <label style={{ display: 'block', fontSize: '0.75rem', color: '#ffcc00', marginBottom: '4px' }}>YOUR NAME / CALLSIGN</label>
-                    <input type="text" name="name" required style={inputStyle} />
+
+              {/* Hardened AJAX Comms Form + Honeypot + One-Click Copy */}
+              <div className="comms-card">
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: '#00f0ff', marginBottom: '1.1rem', letterSpacing: '1px' }}>
+                  ◆ TRANSMIT COMMS TO NIHAL
+                </div>
+
+                <form onSubmit={handleFormSubmit} noValidate>
+                  {/* Hidden spam honeypot field */}
+                  <input
+                    type="text"
+                    name="_gotcha"
+                    value={formData._gotcha}
+                    onChange={(e) => setFormData({ ...formData, _gotcha: e.target.value })}
+                    style={{ display: 'none' }}
+                    tabIndex={-1}
+                    autoComplete="off"
+                  />
+
+                  <div className="form-field">
+                    <label htmlFor="contact-name">CALLSIGN / NAME</label>
+                    <input
+                      id="contact-name"
+                      type="text"
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      required
+                      placeholder="e.g. Alex (Engineering Manager)"
+                    />
                   </div>
-                  <div style={{ marginBottom: '0.9rem' }}>
-                    <label style={{ display: 'block', fontSize: '0.75rem', color: '#ffcc00', marginBottom: '4px' }}>EMAIL ADDRESS</label>
-                    <input type="email" name="email" required style={inputStyle} />
+                  <div className="form-field">
+                    <label htmlFor="contact-email">EMAIL UPLINK</label>
+                    <input
+                      id="contact-email"
+                      type="email"
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      required
+                      placeholder="alex@company.com"
+                    />
                   </div>
-                  <div style={{ marginBottom: '1.1rem' }}>
-                    <label style={{ display: 'block', fontSize: '0.75rem', color: '#ffcc00', marginBottom: '4px' }}>TRANSMISSION MESSAGE</label>
-                    <textarea name="message" rows="3" required style={{ ...inputStyle, resize: 'vertical' }}></textarea>
+                  <div className="form-field">
+                    <label htmlFor="contact-message">MESSAGE PAYLOAD</label>
+                    <textarea
+                      id="contact-message"
+                      rows="3"
+                      value={formData.message}
+                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                      required
+                      placeholder="Let's connect regarding embedded C++, streaming, or systems roles..."
+                    />
                   </div>
-                  <button type="submit" style={{ width: '100%', background: 'rgba(255, 204, 0, 0.15)', border: '1px solid #ffcc00', color: '#ffcc00', padding: '10px', borderRadius: '4px', fontFamily: 'monospace', fontWeight: 'bold', cursor: 'pointer' }}>[ TRANSMIT MESSAGE ➔ ]</button>
+                  <button
+                    type="submit"
+                    className="btn-hud btn-primary"
+                    style={{ width: '100%', opacity: isSubmitting ? 0.65 : 1 }}
+                    disabled={isSubmitting}
+                    onMouseEnter={playHover}
+                  >
+                    {isSubmitting ? 'TRANSMITTING...' : 'TRANSMIT DISPATCH →'}
+                  </button>
+
+                  {formStatus.text && (
+                    <div className={`form-feedback ${formStatus.type}`} role="status">
+                      {formStatus.text}
+                    </div>
+                  )}
                 </form>
+
+                <div className="direct-connect-bar">
+                  <button className="btn-hud btn-ghost" onMouseEnter={playHover} onClick={copyEmail}>
+                    COPY EMAIL: nihalbambale2000@gmail.com
+                  </button>
+                  <div style={{ display: 'flex', gap: '0.8rem', fontFamily: 'var(--font-mono)', fontSize: '0.76rem' }}>
+                    <a href="https://github.com/NihalBambale11" target="_blank" rel="noopener noreferrer" style={{ color: '#fff', textDecoration: 'none' }}>
+                      GITHUB ↗
+                    </a>
+                    <a href="https://linkedin.com/in/YOUR_LINKEDIN" target="_blank" rel="noopener noreferrer" style={{ color: '#00f0ff', textDecoration: 'none' }}>
+                      LINKEDIN ↗
+                    </a>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          </section>
+        </main>
 
-        {/* 3D CANVAS BACKGROUND */}
-        <Canvas camera={{ position: [-0.4, 1.4, 4.2], fov: 58 }}>
-          <Environment preset="city" />
-          <ambientLight intensity={0.5} />
-          <directionalLight position={[10, 10, 5]} intensity={1.5} />
-          <Sparkles count={350} scale={12} size={1.2} speed={0.4} opacity={0.25} color="#00ffcc" />
-          
-          <group position={[0.55, -1, 0]} rotation={[0, -0.4, 0]}>
-            <Suspense fallback={null}>
-              <CameraController activeModal={activeModal} />
-              <Model scale={0.9} />
-              {!activeModal && (
-                <>
-                  <Html position={[-1.4, 2.3, 0.1]} center distanceFactor={5}>
-                    <div className="tag-3d desktop-3d-tag" onPointerEnter={playHover} onClick={() => { playClick(); setActiveModal('projects') }} style={tag3DStyle('#00ffcc')}>[ VIEW PROJECTS ]</div>
-                  </Html>
-                  <Html position={[0.45, 2.3, -0.1]} center distanceFactor={5}>
-                    <div className="tag-3d desktop-3d-tag" onPointerEnter={playHover} onClick={() => { playClick(); setActiveModal('skills') }} style={tag3DStyle('#ff3366')}>[ SKILL TREE ]</div>
-                  </Html>
-                  <Html position={[-0.6, 1.15, 0.7]} center distanceFactor={5}>
-                    <div className="tag-3d desktop-3d-tag" onPointerEnter={playHover} onClick={() => { playClick(); setActiveModal('dossier') }} style={tag3DStyle('#ffcc00')}>[ QUEST LOG &amp; CONTACT ]</div>
-                  </Html>
-                </>
-              )}
-            </Suspense>
-          </group>
-          <OrbitControls enableZoom={!activeModal} enablePan={!activeModal} enableRotate={!activeModal} />
-        </Canvas>
-
+        <footer className="container hud-footer">
+          <span>© 2026 NIHAL NARENDRA BAMBALE // NOIR &amp; CRIMSON TACTICAL HUD</span>
+          <span>HINT: TRY KONAMI CODE (↑ ↑ ↓ ↓ ← → B A)</span>
+        </footer>
       </div>
-    </div>
+
+      {toastMsg && <div className="hud-toast" role="status">{toastMsg}</div>}
+    </>
   )
 }
 
-// ==========================================
-// 5. REUSABLE STYLES
-// ==========================================
-const tag3DStyle = (color) => ({
-  background: 'rgba(11, 12, 16, 0.92)', border: `1px solid ${color}`, color: color,
-  padding: '6px 14px', borderRadius: '4px', fontFamily: 'monospace', fontSize: '0.8rem',
-  fontWeight: 'bold', cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap', boxShadow: `0 0 14px ${color}55`
-})
-
-const inputStyle = {
-  width: '100%', padding: '8px 10px', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 204, 0, 0.4)',
-  borderRadius: '4px', color: '#fff', fontFamily: 'monospace', fontSize: '0.82rem', outline: 'none', boxSizing: 'border-box'
-}
-
-const modalContainerStyle = (borderColor) => ({
-  position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-  width: '88%', maxWidth: '940px', maxHeight: '80vh', background: 'rgba(11, 12, 16, 0.96)',
-  backdropFilter: 'blur(12px)', border: `1px solid ${borderColor}`, borderRadius: '10px', zIndex: 50,
-  color: '#e0e0e0', padding: '2rem', overflowY: 'auto', boxShadow: `0 0 40px ${borderColor}33`
-})
-
-const modalHeaderStyle = {
-  display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255, 255, 255, 0.15)', paddingBottom: '1rem'
-}
-
-const closeButtonStyle = {
-  background: 'transparent', color: '#ff3366', border: '1px solid #ff3366', borderRadius: '4px', padding: '5px 12px', fontSize: '0.85rem', fontFamily: 'monospace', cursor: 'pointer'
+export default function App() {
+  return (
+    <AppErrorBoundary>
+      <PortfolioHUD />
+    </AppErrorBoundary>
+  )
 }
